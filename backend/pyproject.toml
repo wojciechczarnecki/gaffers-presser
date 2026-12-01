@@ -4,17 +4,17 @@ version = "0.1.0"
 description = "Backend of The Gaffer's Presser"
 requires-python = ">=3.12"
 dependencies = [
-    "sqlmodel==0.0.48",
+    "sqlmodel==0.0.50",
     "alembic==1.20.1",
-    "psycopg[binary]==3.3.6",
-    "httpx==0.28.1",
-    "pydantic-settings==2.16.2",
-    "typer==0.27.3",
+    "psycopg[binary]==3.3.9",
+    "httpx==0.29.0",
+    "pydantic-settings==2.16.3",
+    "typer==0.29.3",
     "twscrape==0.21.1",
-    "langgraph==1.2.18",
-    "langchain-core==1.7.1",
+    "langgraph==1.2.24",
+    "langchain-core==1.8.5",
     "langfuse==4.18.0",
-    "langchain-openrouter==0.2.9",
+    "langchain-openrouter==0.3.0",
     "pgvector==0.5.1",
     "openrouter==0.11.46",
 ]
@@ -23,7 +23,7 @@ dependencies = [
 dev = [
     "pytest==9.2.0",
     "pytest-xdist==3.8.0",
-    "ruff==0.17.3",
+    "ruff==0.17.6",
     "testcontainers[postgres]==4.15.0",
 ]
 
