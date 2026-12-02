@@ -423,6 +423,24 @@ def test_extraction_report_v3_has_every_section():
         assert needle in report, needle
 
 
+def test_extraction_report_v4_has_every_section():
+    report = (ROOT / "docs" / "reports" / "extraction-eval-v4.md").read_text(encoding="utf-8")
+    for heading in (
+        "## Summary",
+        "## Set composition",
+        "## Review",
+        "## Dev iterations",
+        "## Test results",
+        "## The FFScout rest post",
+        "## Total spend",
+        "## Threats to validity",
+        "## Re-extraction",
+    ):
+        assert heading in report, heading
+    for needle in ("review_source", "2116079251476611126", "Total spend", "openai/gpt-6-luna"):
+        assert needle in report, needle
+
+
 def test_project_fr_1_3_lists_five_types():
     text = (ROOT / "docs" / "PROJECT.md").read_text(encoding="utf-8")
     fr = text.split("- FR-1.3", 1)[1].split("- FR-1.4", 1)[0]

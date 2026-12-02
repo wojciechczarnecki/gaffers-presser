@@ -258,3 +258,24 @@ def test_v4_spend_within_cap():
         found = re.findall(rf"^{label}: ([0-9.]+) USD", V4_DEV_ITERATIONS.read_text(), re.M)
         total += sum(float(value) for value in found)
     assert total <= 5
+
+
+V4_REPORT = ADR_0006.parents[1] / "reports" / "extraction-eval-v4.md"
+
+
+def test_report_v4_names_the_test_runs():
+    from app.extraction.evaluation.metrics import mean_of_runs
+
+    report = V4_REPORT.read_text()
+    finals = _v4_final_runs()
+    for run in finals:
+        assert run["run_name"] in report
+        assert f"{run['metrics']['f1']:.3f}" in report
+    mean = mean_of_runs([run["metrics"] for run in finals])
+    assert f"{mean['f1']:.3f}" in report
+
+
+def test_report_v4_gives_the_rest_post_per_run():
+    section = V4_REPORT.read_text().split("## The FFScout rest post", 1)[1].split("\n## ", 1)[0]
+    for run in _v4_final_runs():
+        assert run["run_name"] in section
