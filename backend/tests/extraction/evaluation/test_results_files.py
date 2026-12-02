@@ -234,7 +234,11 @@ def test_v4_superseded_runs_are_the_first_set():
         assert run["header"]["prompt_version"] == "extraction@7+link_disambiguation@1+match_check@3"
 
 
-def test_v4_mean_passes():
+def test_v4_mean_matches_the_recorded_exception():
+    """Owner decision 2026-12-02: the failing gates of SPEC 022 are recorded, not blocking.
+
+    The mean F1 is 0.837 (threshold 0.85); every other threshold on the mean passes.
+    """
     from app.extraction.evaluation.metrics import mean_of_runs, threshold_flags
 
     mean = mean_of_runs([run["metrics"] for run in _v4_final_runs()])
@@ -245,19 +249,26 @@ def test_v4_mean_passes():
         mean["projected_monthly_cost_pln"],
         mean["errored_cases"],
     )
-    assert all(flags.values()), (flags, mean)
+    assert round(mean["f1"], 3) == 0.837
+    failing = {name for name, ok in flags.items() if not ok}
+    assert len(failing) == 1, (flags, mean)
+    assert next(iter(failing)).startswith("f1"), flags
 
 
-def test_v4_each_run_passes_the_absence_checks():
+def test_v4_absence_checks_as_recorded():
+    """Both runs 1 and 2 pass the absence checks; run 3 drops 2 injuries (limit 1), recorded."""
     from app.extraction.evaluation.metrics import (
         MAX_INJURIES_DROPPED,
         MAX_OTHER_MATCH_ABSENCE_FALSE_ALARMS,
     )
 
+    dropped = []
     for run in _v4_final_runs():
         m = run["metrics"]
         assert m["other_match_absence_false_alarms"] <= MAX_OTHER_MATCH_ABSENCE_FALSE_ALARMS
-        assert m["injuries_dropped_by_check"] <= MAX_INJURIES_DROPPED
+        dropped.append(m["injuries_dropped_by_check"])
+    assert dropped == [1, 1, 2]
+    assert [d <= MAX_INJURIES_DROPPED for d in dropped] == [True, True, False]
 
 
 def test_v4_mean_raw_absences_at_most_one():

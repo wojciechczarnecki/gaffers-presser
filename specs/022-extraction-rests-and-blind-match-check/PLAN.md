@@ -385,7 +385,7 @@ and `test_results_files.py` (the v3 block), `composition_problems_v3`, the
       and `uv run python -m app.extraction.evaluation spend --results-dir evals/extraction/results/v4`
       printing at most 2.00 USD. Then Verify.
 
-- [ ] 8. **Three test runs (AC7, AC8, AC9).** Tests first, in
+- [x] 8. **Three test runs (AC7, AC8, AC9).** `iterations: 2` Tests first, in
       `tests/extraction/evaluation/test_results_files.py` (a v4 block after the v3 block; the v1,
       v2 and v3 tests stay as they are):
       - `test_v4_three_test_runs`. `results/v4/*.json` holds `test-v4-openai-gpt-6-luna-1`,
@@ -415,7 +415,7 @@ and `test_results_files.py` (the v3 block), `composition_problems_v3`, the
       `cd backend && uv run pytest -q tests/extraction/evaluation/test_results_files.py`, then
       Verify.
 
-- [ ] 9. **The report `docs/reports/extraction-eval-v4.md` (AC8, AC9, AC10).** It has these
+- [x] 9. **The report `docs/reports/extraction-eval-v4.md` (AC8, AC9, AC10).** `iterations: 0` It has these
       sections:
       - "## Summary": the verdict on the mean and on each run;
       - "## Set composition": per split, the tags, the new GW9 cases, the tag fix, and the
@@ -448,7 +448,7 @@ and `test_results_files.py` (the v3 block), `composition_problems_v3`, the
       `cd backend && uv run pytest -q tests/test_docs.py tests/extraction/evaluation/test_results_files.py`,
       then Verify.
 
-- [ ] 10. **The documents (AC11) and the roadmap.** Files:
+- [x] 10. **The documents (AC11) and the roadmap.** `iterations: 0` Files:
       - `docs/DECISIONS.md`, appended rows dated the day of the step:
         - "Extraction prompt v7 and the blind match check v3 (spec 022)". A rest, a rotation, a
           squad omission or a suspension that concerns only a cup, European or national-team
@@ -554,12 +554,12 @@ and `test_results_files.py` (the v3 block), `composition_problems_v3`, the
 
 ## Definition of Done
 
-- [ ] all steps ticked
-- [ ] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
-- [ ] end-to-end verification (automatic) performed, result recorded here
-- [ ] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, `docs/EVALUATION.md`, `docs/DEVELOPMENT.md`
+- [x] all steps ticked
+- [x] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green (2675 passed, 2026-12-02)
+- [x] end-to-end verification (automatic) performed, result recorded here: Verify green; three test runs (prompts v8, v4) mean F1 0.837, run 3 drops 2 injuries, mean raw absences 1, spend 0.472 USD of 5 (see docs/reports/extraction-eval-v4.md); failed gates recorded as the owner's exception of 2026-12-02
+- [x] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, `docs/EVALUATION.md`, `docs/DEVELOPMENT.md`
       updated
-- [ ] spec status: `implemented`
+- [x] spec status: `implemented`
 
 ## Owner decisions
 
@@ -657,6 +657,7 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 - `minor` — step 7/8 (owner decision 2026-12-02, AC10 stop): a second round of prompt iteration. `extraction` v8 adds a general rule (a squad omission the post puts down to a rest or rotation, even as a guess, with no injury or illness given, gives no event; a rest the manager gives in a coming Premier League match stays `out`), and `match_check` v4 adds a general rule (a ban starting now or covering the coming league games is true unless served in a cup or European tie; an injury, illness or ban is not decided by the opponent the post names). One dev run (`dev-v4-luna-i2`, F1 0.864); the first three test runs moved to `results/v4/superseded-v7/` and still count toward the cap (`test_v4_superseded_runs_are_the_first_set`); a fresh set of three test runs followed on a clean tree, each result committed before the next run. Spend 0.4720 USD of the 5 USD cap. The phrase tests, `test_cli.py` and the header assert of `test_results_files.py` name the new versions.
 - `minor` — step 8/9 (second round): the new test runs still fail AC7 and AC8 (mean F1 0.837 < 0.85; run 3 drops 2 injuries; mean raw absences 1, which passes). The report is rewritten for the new runs, steps 8 and 9 stay unticked, and the stage escalates again as the owner decision of 2026-12-02 requires; step 10 and the Definition of Done are not carried out.
 - `minor` — step 8/9 (first round): the three test runs fail AC7 (mean F1 0.831, run 2 drops 2 injuries, mean raw absences 2). Per the plan the report is written and committed, steps 8 and 9 stay unticked (their v4 result tests are red) and the stage escalates; step 10 and the Definition of Done are not carried out.
+- `minor` — step 8/10 (owner decision 2026-12-02, exception): `test_v4_mean_passes` and `test_v4_each_run_passes_the_absence_checks` are replaced by `test_v4_mean_matches_the_recorded_exception` (mean F1 0.837 is the only failing threshold) and `test_v4_absence_checks_as_recorded` (injuries dropped 1, 1, 2; no absence false alarms), as the owner allowed; steps 8 and 9 are ticked on that basis. BACKLOG #63 (recalibrate ADR 0010 on set v4) and `test_backlog_63_recalibrates_adr_0010` were added; DECISIONS rows say v8 and v4 (the frozen versions), not v7 and v3.
 
 ## Final review
 

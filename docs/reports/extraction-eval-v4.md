@@ -8,9 +8,11 @@ Result files: `backend/evals/extraction/results/v4/`; the first set of runs (`ex
 
 ## Summary
 
-**The default model still does not pass ADR 0010's thresholds on the mean of the three runs after
-the prompt iteration, and the spec stops for the owner's decision again (AC10). The model is not
-switched.**
+**The default model does not pass ADR 0010's thresholds on the mean of the three runs after the
+prompt iteration (mean F1 0.837 against 0.85; run 3 drops 2 injuries against the limit of 1).
+The owner decided on 2026-12-02 to record both as an exception for SPEC 022 only: they do not block
+the spec, the thresholds stay unchanged, the model is not switched, and BACKLOG #63 recalibrates
+the thresholds on set v4 at the next model comparison.**
 
 - Mean F1 is 0.837 against the threshold 0.85 (runs 0.853, 0.829, 0.829). The first set of runs
   (prompts v7 and v3) had 0.831. Linking (0.999), false alarms (0.033 on the mean), cost (1.21 PLN)

@@ -217,20 +217,20 @@ Extraction's labels come from the session judge too (spec 018; DECISIONS 2026-10
 pre-labels, the owner reviews every changed v1 case and every new case, and the models under test
 run through OpenRouter on the reviewed set. Commands run from `backend/` as
 `python -m app.extraction.evaluation <command>`; a set lives in a directory (`--set`, here
-`evals/extraction/v3`) with `cases.jsonl`, `set.json` (the version, the watched `list_handles` and
+`evals/extraction/v4`) with `cases.jsonl`, `set.json` (the version, the watched `list_handles` and
 one `prelabels` entry per import), `players.json` and `fixtures.json`. The same rules as above
 apply: the versioned prompt, a fresh context per call, blind inputs under neutral ids, a validated
 schema, the judge named. The unit of a call is **one post**.
 
 ```bash
 # 1. Snapshots: the players and the fixtures (read-only on the Compose database)
-uv run python -m app.extraction.evaluation snapshot-players --set evals/extraction/v3
-uv run python -m app.extraction.evaluation snapshot-fixtures --set evals/extraction/v3
+uv run python -m app.extraction.evaluation snapshot-players --set evals/extraction/v4
+uv run python -m app.extraction.evaluation snapshot-fixtures --set evals/extraction/v4
 
 # 2. Export: v1's cases to relabel, and candidates from the retrieval corpus
-uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v3 \
+uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v4 \
     --cases evals/extraction/v2/cases.jsonl --out $SCRATCH/judge-v2
-uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v3 \
+uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v4 \
     --corpus evals/retrieval/v2/corpus.jsonl --keywords --availability-keywords --rest-sample 40 \
     --exclude-cases evals/extraction/v2/cases.jsonl --x-id ID --out $SCRATCH/judge-new
 
@@ -241,15 +241,23 @@ uv run python -m app.extraction.evaluation estimate --export $SCRATCH/judge-new
 # 4. Import as unreviewed cases, then the owner's review of the changed and new cases
 uv run python -m app.extraction.evaluation import-judge --export $SCRATCH/judge-new \
     --judge-model "claude-sonnet-5-5 (Claude Code session)"
-uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v3 --baseline evals/extraction/v2/cases.jsonl
-uv run python -m app.extraction.evaluation review --set evals/extraction/v3
+uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v4 --baseline evals/extraction/v2/cases.jsonl
+uv run python -m app.extraction.evaluation review --set evals/extraction/v4
 
 # 5. Dev iterations, then one test run per model
-uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v3 --split dev --model MODEL
-uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v3 --split test \
-    --model MODEL --run-name test-v3-MODEL
-uv run python -m app.extraction.evaluation spend --results-dir evals/extraction/results/v3
+uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split dev --model MODEL
+uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split test \
+    --model MODEL --run-name test-v4-MODEL
+uv run python -m app.extraction.evaluation spend --results-dir evals/extraction/results/v4
 ```
+
+Set v4 (spec 022; DECISIONS 2026-12-02) is set v3 plus 43 GW9 cases and one tag fix; the
+session re-labelled the new cases and only the contested ones (`CONTESTED.md` of the spec) had the
+owner's review. Its result is three test runs of the default model and their mean
+(`mean_of_runs`), judged against ADR 0010's thresholds; `evaluate` also prints
+`other match absence cases with a raw absence`, the `other_match_absence` cases with an
+`out`/`doubt` before the match check. Spec 022 recorded a failed mean F1 (0.837) as an exception
+([report](reports/extraction-eval-v4.md)); the thresholds stay.
 
 Set v3 (spec 020; DECISIONS 2026-10-30) adds the `available` type and four tags: `other_match_absence`
 (an absence that concerns only another match; expects no `out`/`doubt` event), `cup_injury` (an

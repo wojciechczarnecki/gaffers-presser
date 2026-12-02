@@ -459,11 +459,36 @@ def test_decisions_cover_available_and_absence_check():
     assert any("Extraction set v3" in r for r in rows)
 
 
-def test_evaluation_md_names_set_v3():
+def test_evaluation_md_names_set_v4():
     text = (ROOT / "docs" / "EVALUATION.md").read_text(encoding="utf-8")
     procedure = text.split("## The extraction procedure", 1)[1].split("\n## ", 1)[0]
-    for needle in ("evals/extraction/v3", "--availability-keywords", "other_match_absence"):
+    for needle in (
+        "evals/extraction/v4",
+        "--availability-keywords",
+        "other_match_absence",
+        "three test runs",
+    ):
         assert needle in procedure, needle
+
+
+def test_decisions_cover_rests_and_blind_match_check():
+    rows = (ROOT / "docs" / "DECISIONS.md").read_text(encoding="utf-8").splitlines()
+    assert any("match_check` v4" in r and "no event type" in r and "supersede" in r for r in rows)
+    assert any("Extraction set v4" in r and "0.837" in r for r in rows)
+    (old,) = [r for r in rows if r.startswith("| 2026-10-30") and "`match_check` v2 runs" in r]
+    assert "(superseded in part by" in old.split("|")[2]
+
+
+def test_roadmap_022_ticked():
+    roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+    items = ["- [" + block for block in re.split(r"(?m)^- \[", roadmap)[1:]]
+    (done,) = [i for i in items if "022-extraction-rests-and-blind-match-check/SPEC.md" in i]
+    assert done.startswith("- [x]")
+
+
+def test_backlog_63_recalibrates_adr_0010():
+    (row,) = [r for r in _rows() if r.startswith("| 63 |")]
+    assert " P2 " in row and "ADR 0010" in row and "set v4" in row
 
 
 def test_backlog_24_removed_and_61_added():
