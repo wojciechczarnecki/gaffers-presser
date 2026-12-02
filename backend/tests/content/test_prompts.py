@@ -54,6 +54,7 @@ def test_match_check_prompt_v4_rules():
         assert phrase in text
     for phrase in ("begins a three match ban", "carries over to the next premier league match"):
         assert phrase in " ".join(text.split()), phrase
+    assert "`Players:`" in prompt.text  # the block _render_match_check sends
     for gone in ("event type", "events extracted", "<event type>"):
         assert gone not in text
 

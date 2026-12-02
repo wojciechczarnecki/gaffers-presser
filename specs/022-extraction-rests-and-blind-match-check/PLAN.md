@@ -706,3 +706,24 @@ Rejected:
 - `mean_of_runs` is reachable only from tests, not from a CLI command — the plan chose this (design item 4: no CLI change; the tests and the report share one definition).
 
 Left out: 14 nit findings
+
+Fixes of 2026-12-02 (apply mode, owner gate of 2026-12-02; F2, F3 and F9 change prompt text, so
+they go to BACKLOG and the shipped v8/v4 prompts stay as measured):
+
+- F1 → `docs/reports/extraction-eval-v4.md` "Threats to validity" names the copied phrases and the
+  five test-split case ids; BACKLOG #63 points at it, and #64 (a) rewords the examples next time.
+- F2 → BACKLOG #64 (b).
+- F3 → BACKLOG #64 (c).
+- F4 → `parse_cases` (`app/extraction/evaluation/cases.py`) splits on `"\n"`;
+  `test_jsonl_roundtrip_keeps_a_paragraph_separator_inside_a_text` (fails on `splitlines()`);
+  the corroboration and presser sets → BACKLOG #65.
+- F5 → `test_composition_v4_kroupi_is_benched` asserts the exact messages and adds Kroupi
+  `[benched, out]` (fails with the no-absence check disabled).
+- F6 → `test_match_check_prompt_v4_rules` asserts the case-sensitive "`Players:`".
+- F7 → SPEC AC1, AC3, AC7 and AC11 each carry a one-line note on the delivered v8/v4.
+- F8 → `docs/EVALUATION.md` step 2 and `compare-labels`, and `docs/DEVELOPMENT.md`'s
+  `compare-labels`, use the v3 baseline.
+- F9 → BACKLOG #64 (d).
+- F10 → `test_v4_spend_within_cap` asserts each spend line is found.
+
+Verify after the fixes: `ruff check`, `ruff format --check` clean; `pytest -n auto` 2676 passed.

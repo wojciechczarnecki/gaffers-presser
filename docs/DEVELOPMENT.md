@@ -121,7 +121,7 @@ uv run python -m app.extraction.evaluation import-judge --export $SCRATCH/judge 
 uv run python -m app.extraction.evaluation review --set evals/extraction/v4 --split test
 uv run python -m app.extraction.evaluation spend --results-dir evals/extraction/results/v4
 uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v4 \
-  --baseline evals/extraction/v2/cases.jsonl
+  --baseline evals/extraction/v3/cases.jsonl   # v4 was built against v3
 uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split dev \
   --model openai/gpt-6-luna
 uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split test \

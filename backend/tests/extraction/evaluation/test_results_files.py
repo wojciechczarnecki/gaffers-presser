@@ -283,6 +283,7 @@ def test_v4_spend_within_cap():
     total = sum(run["metrics"]["total_cost_usd"] for run in runs)
     for label in ("Extraction dev spend", "Discarded test spend"):
         found = re.findall(rf"^{label}: ([0-9.]+) USD", V4_DEV_ITERATIONS.read_text(), re.M)
+        assert found, f"{label} line missing from {V4_DEV_ITERATIONS.name}"
         total += sum(float(value) for value in found)
     assert total <= 5
 

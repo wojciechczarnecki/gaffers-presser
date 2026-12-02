@@ -22,6 +22,8 @@ metrics:
   final_review_blockers: 0
   final_review_worth_fixing: 5
   final_review_nits: 5
+  findings_accepted: 10
+  findings_rejected: 0
 ---
 
 # SPEC 022 — Rests give no event, and a match check blind to the event types
@@ -119,6 +121,7 @@ grade) are SPEC 021. The two specs are independent.
   European or national-team match with no injury or illness given gives no event, and so does a
   suspension served in such a match (v6 extracted it for the check). An injury or illness from any match keeps its `doubt` or
   `out`, and every other rule of v6 stays. A test checks the version and the rule's presence.
+  Delivered as v8: v7's rule plus a general guessed-rest rule (owner decision 2026-12-02, PLAN).
 - [ ] AC2: Tested with a stubbed model through the flow and the store as today; the behaviour is
   measured on set v4 (AC7).
 
@@ -129,6 +132,8 @@ grade) are SPEC 021. The two specs are independent.
   type. It answers the same question ("does the post's news about these players concern the club's
   next Premier League match?"), and its rules no longer depend on the event type. A test checks the
   rendered input holds no event type.
+  Delivered as v4: v3 plus a general ban rule, still blind to the types (owner decision
+  2026-12-02, PLAN).
 - [ ] AC4: The check still runs once per post and club for linked `out`, `doubt`, `benched` and
   `confirmed_starter` events, never for `available`; a false answer is dropped at read time, a
   null keeps the event (DECISIONS 2026-10-26). Tested by counting calls with a stubbed model.
@@ -157,6 +162,8 @@ grade) are SPEC 021. The two specs are independent.
   `link_disambiguation@1`, `match_check@3` with `openai/gpt-6-luna` run three times on v4's test
   split. The mean of the three runs passes ADR 0010's five thresholds, and each run has at most 1
   `other_match_absence` false alarm and at most 1 injury dropped by the check.
+  Measured with `extraction@8+link_disambiguation@1+match_check@4`; the failed mean F1 (0.837)
+  and run 3's 2 dropped injuries are recorded as an exception (owner decision 2026-12-02, PLAN).
 - [ ] AC8: The report also gives, per run and as a mean, the `other_match_absence` test cases with
   an `out` or `doubt` event before the check (raw extraction), which must average at most 1,
   and the outcome of 2116079251476611126 in each run (raw and after the check).
@@ -172,6 +179,8 @@ grade) are SPEC 021. The two specs are independent.
   the "extracted as the post says it" part of the 2026-10-30 match-check row, and set v4 with its
   three-run measurement. `docs/EVALUATION.md` names set v4. `docs/ROADMAP.md` gets a ticked Stage 2
   item linking this spec.
+  The rows name the delivered versions, extraction v8 and `match_check` v4 (owner decision
+  2026-12-02, PLAN).
 - [ ] AC12: After the merge the owner re-extracts the current alert window on the Compose database
   (`uv run python -m app.extraction reextract --since <the last deadline> --until <now>`) and checks
   with `app.alerts preview` that the FFScout rest post gives no absence. A manual procedure; the

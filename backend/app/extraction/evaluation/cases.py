@@ -57,7 +57,8 @@ class EvalCase(BaseModel):
 
 
 def parse_cases(text: str) -> list[EvalCase]:
-    return [EvalCase.model_validate_json(line) for line in text.splitlines() if line.strip()]
+    # split on "\n" only: splitlines() also breaks on U+2029, which model_dump_json writes raw
+    return [EvalCase.model_validate_json(line) for line in text.split("\n") if line.strip()]
 
 
 def load_cases(path: Path) -> list[EvalCase]:

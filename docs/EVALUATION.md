@@ -227,12 +227,13 @@ schema, the judge named. The unit of a call is **one post**.
 uv run python -m app.extraction.evaluation snapshot-players --set evals/extraction/v4
 uv run python -m app.extraction.evaluation snapshot-fixtures --set evals/extraction/v4
 
-# 2. Export: v1's cases to relabel, and candidates from the retrieval corpus
+# 2. Export: the previous set's cases to relabel (only when a prompt rule changes their labels),
+#    and candidates from the retrieval corpus without them; set v4 was built against set v3
 uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v4 \
-    --cases evals/extraction/v2/cases.jsonl --out $SCRATCH/judge-v2
+    --cases evals/extraction/v3/cases.jsonl --out $SCRATCH/judge-old
 uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v4 \
     --corpus evals/retrieval/v2/corpus.jsonl --keywords --availability-keywords --rest-sample 40 \
-    --exclude-cases evals/extraction/v2/cases.jsonl --x-id ID --out $SCRATCH/judge-new
+    --exclude-cases evals/extraction/v3/cases.jsonl --x-id ID --out $SCRATCH/judge-new
 
 # 3. Estimate, then judge, one headless call per input
 uv run python -m app.extraction.evaluation estimate --export $SCRATCH/judge-new
@@ -241,7 +242,7 @@ uv run python -m app.extraction.evaluation estimate --export $SCRATCH/judge-new
 # 4. Import as unreviewed cases, then the owner's review of the changed and new cases
 uv run python -m app.extraction.evaluation import-judge --export $SCRATCH/judge-new \
     --judge-model "claude-sonnet-5-5 (Claude Code session)"
-uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v4 --baseline evals/extraction/v2/cases.jsonl
+uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v4 --baseline evals/extraction/v3/cases.jsonl
 uv run python -m app.extraction.evaluation review --set evals/extraction/v4
 
 # 5. Dev iterations, then one test run per model

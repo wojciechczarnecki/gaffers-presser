@@ -145,6 +145,13 @@ def test_jsonl_roundtrip(tmp_path):
     assert load_cases(path) == cases
 
 
+def test_jsonl_roundtrip_keeps_a_paragraph_separator_inside_a_text(tmp_path):
+    cases = [_case("1", text="first\u2029second"), _case("2")]
+    path = tmp_path / "cases.jsonl"
+    write_cases(path, cases)
+    assert load_cases(path) == cases
+
+
 def test_write_is_atomic(tmp_path, monkeypatch):
     path = tmp_path / "cases.jsonl"
     write_cases(path, [_case("1")])
@@ -589,10 +596,20 @@ def test_composition_v4_kroupi_is_benched():
     kroupi.expected_events = [
         ExpectedEvent(mention="Kroupi.Jr", fpl_id=1, event_type="out", certainty="likely")
     ]
+    no_absence = f"case {KROUPI} must have no out or doubt event for Kroupi"
+    needs_benched = f"case {KROUPI} needs a benched event for Kroupi"
     problems = _problems_v4(cases, manifest, v2_ids, v3_ids)
-    assert any(KROUPI in p for p in problems)
+    assert no_absence in problems
+    assert needs_benched in problems
     kroupi.expected_events = []
-    assert any(KROUPI in p for p in _problems_v4(cases, manifest, v2_ids, v3_ids))
+    assert needs_benched in _problems_v4(cases, manifest, v2_ids, v3_ids)
+    kroupi.expected_events = [
+        ExpectedEvent(mention="Kroupi.Jr", fpl_id=1, event_type="benched", certainty="likely"),
+        ExpectedEvent(mention="Kroupi.Jr", fpl_id=1, event_type="out", certainty="likely"),
+    ]
+    problems = _problems_v4(cases, manifest, v2_ids, v3_ids)
+    assert no_absence in problems
+    assert needs_benched not in problems
 
 
 def test_composition_v4_tips_post_has_no_event():

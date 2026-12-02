@@ -116,6 +116,13 @@ The judge was the Claude Code session (no API spend).
 - The prompt iteration of the second round was written after the first test runs showed the
   failing posts, with one dev run that holds none of them, so the second set of test runs is not
   independent of the first.
+- The v8 and v4 prompts quote the wording of test-split posts in their examples, although AC7
+  keeps the dev iterations on the dev split: extraction v8's "just a full rest" and "assuming
+  that's a rest" follow 2115514185723654583, 2115513723146441168 and 2115513855124095309, and
+  match check v4's "begins a three match ban" and "five yellow cards" follow 2116170375927132457
+  and 2115048903402021224. The second set of test runs is therefore optimistic on exactly these
+  cases, and the raw-absence mean of 1 rests on them. The next prompt version rewords the examples
+  generically (BACKLOG #64).
 
 ## Re-extraction
 
