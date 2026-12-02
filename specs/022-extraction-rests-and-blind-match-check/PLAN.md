@@ -662,3 +662,46 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 ## Final review
 
 _(filled in by /pipeline:final-review — one line per finding: `- **F<n>** `<blocker|worth-fixing|nit>` — …`)_
+
+Review of 2026-12-02 (report mode; three independent perspectives: compliance, quality, tests).
+
+Verification: `ruff check` and `ruff format --check` clean; full `pytest -n auto` 2672 passed, 3
+failed in `tests/worker/test_cli.py` (timing tests, run while the machine was loaded by other
+test runs and by the tests perspective's mutations); the three pass when re-run alone. No worker
+code is in the diff.
+
+AC → evidence:
+
+| AC | Evidence | Status |
+|---|---|---|
+| AC1 | `extraction.md` v8 (v7 rule + the v8 guessed-rest rule; relevance bullet scoped "through an injury or illness"); `test_prompts.py::test_extraction_prompt_v8_rules` | met as v8 (owner decision 2026-12-02) |
+| AC2 | `test_flow.py::test_an_extraction_with_no_event_makes_no_match_check`; `test_service.py::test_success_first_attempt` (deviation step 2); measured on v4 | met |
+| AC3 | `flow.py:109-110` `Players:` block, deduplicated, no type; `match_check.md` v4; `test_match_check_input_holds_no_event_type`, `test_a_repeated_mention_is_listed_once`, `test_match_check_prompt_v4_rules` | met as v4 (owner decision 2026-12-02) |
+| AC4 | selection unchanged; `test_match_check_one_call_per_club`, `test_out_and_starter_of_one_club_make_one_check`, `test_doubt_and_benched_of_one_club_make_one_check`, `test_no_match_check_for_available_only`, `test_match_check_failure_is_fail_open`; `test_lineups.py` | met |
+| AC5 | `evals/extraction/v4/` (341 cases = v3 + 43 new, split rule holds); `composition_problems_v4`; `test_cases.py::test_composition_v4_*`, `test_eval_set_v4.py` | met (named posts replaced, owner decision 2026-11-01); see F5 |
+| AC6 | `CONTESTED.md` (10 cases); review sources session 34 / owner 10 for new and changed cases; `test_contested_cases_reviewed_by_the_owner`, `test_every_case_reviewed`; report "## Review" | met (owner decision 2026-11-19) |
+| AC7 | three final runs `extraction@8+link_disambiguation@1+match_check@4`, clean tree; mean F1 0.837, injuries dropped 1/1/2; `test_v4_mean_matches_the_recorded_exception`, `test_v4_absence_checks_as_recorded` | met under the owner's exception of 2026-12-02; see F1 |
+| AC8 | `Metrics.other_match_absence_raw_absences`, the `evaluate` line; `test_other_match_absence_raw_absences`, `test_evaluate_prints_the_raw_absences`; raw absences 1/1/1, `test_v4_mean_raw_absences_at_most_one`; report "## The FFScout rest post" | met (at the limit); see F1 |
+| AC9 | 0.4720 USD of 5; `test_v4_spend_within_cap`; session judge | met |
+| AC10 | `docs/reports/extraction-eval-v4.md`, nine sections; `test_extraction_report_v4_has_every_section`, `test_report_v4_names_the_test_runs`; both AC10 stops escalated, model never switched | met |
+| AC11 | DECISIONS rows of 2026-12-02 and the superseded prefix; EVALUATION.md set v4; ROADMAP ticked; BACKLOG #63; `test_decisions_cover_rests_and_blind_match_check`, `test_evaluation_md_names_set_v4`, `test_roadmap_022_ticked` | met |
+| AC12 | PLAN "Manual"; report "## Re-extraction" | owner, after the merge |
+
+Findings:
+
+- **F1** `worth-fixing` — `backend/app/content/prompts/extraction.md:89-92`, `backend/app/content/prompts/match_check.md:20-23` — the second-round prompts (v8, v4), written after the first test runs, quote test-split posts: "just a full rest" (2115514185723654583, 2115513723146441168, 2115513855124095309), "begins a three match ban" (2116170375927132457), "five yellow cards" (2115048903402021224); AC7 says dev iterations on the dev split only, so the second set of runs is optimistic on exactly the targeted cases (the raw-absence mean of 1 rests on them), and the report's "Threats to validity" does not say the wording was copied — name the copied phrases and case ids in the report's "Threats to validity" and in BACKLOG #63, and reword the examples generically in the next prompt version.
+- **F2** `worth-fixing` — `backend/app/content/prompts/extraction.md:89-92` — the v8 guessed-rest rule is not limited to another competition's squad: "No Saka in the squad v Fulham (the next PL match), assuming that's a rest" → no event by this rule, `out` by lines 68-70, so a real next-match absence can be dropped before the check sees it — scope it to "left out of a cup, European or national-team squad"; a prompt change needs a measured run and the owner allowed no further paid runs, so record it with BACKLOG #63 for the next prompt round.
+- **F3** `worth-fixing` — `backend/app/content/prompts/match_check.md:14-16` — v4 dropped v2's default "an absence with no other match in sight is true" for "team news … with no other match in between", which the model cannot check (other competitions' fixtures are not listed); with the type now hidden, "X will miss Saturday's game" posted four days before kickoff may get false and be dropped at read time (a likely source of the injuries dropped 1/1/2) — say "with no other match named in the post", or restore v2's default; same route as F2 (BACKLOG with #63).
+- **F4** `worth-fixing` — `backend/app/extraction/evaluation/cases.py:60` (`parse_cases`) — the branch fixed U+2029 in `read_corpus` only; `write_cases` (`model_dump_json`) writes U+2029 unescaped, so a case whose text holds one is split by `splitlines()` and `load_cases` fails on half a JSON line (latent: no such case in v4 today) — split on `"\n"` as `read_corpus` does, with a `write_cases`/`load_cases` round-trip test; the same pattern in `app/corroboration/evaluation/cases.py` and `app/presser/evaluation/cases.py` goes to the backlog.
+- **F5** `worth-fixing` — `backend/tests/extraction/evaluation/test_cases.py:586` — `test_composition_v4_kroupi_is_benched` replaces `benched` with `out`, so the "needs a benched event" message fires anyway; with the "no out or doubt event for Kroupi" check disabled the suite stays green (mutation survived), so a set labelling Kroupi `[benched, out]` passes although AC5 forbids it — add that case and assert the exact message.
+- **F6** `nit` — `backend/tests/content/test_prompts.py:38` — the needle "players" already matches "news about players of one club", so deleting "(`Players:`)" from `match_check.md` stays green (mutation survived) and the prompt can drift from the block `_render_match_check` sends — assert the case-sensitive "`Players:`".
+- **F7** `nit` — `specs/022-extraction-rests-and-blind-match-check/SPEC.md` (AC1, AC3, AC7, AC11) — the SPEC still names extraction v7, `match_check` v3 and `extraction@7 … match_check@3`, while the delivery is v8/v4 (owner decision 2026-12-02 recorded only in PLAN and DECISIONS); read alone, AC1 and AC3 look unmet — add a one-line note to those ACs, as for AC5 and AC6.
+- **F8** `nit` — `docs/EVALUATION.md:230-235` (and the `compare-labels` line in `docs/DEVELOPMENT.md`) — the v3→v4 path swap left examples pairing `--set evals/extraction/v4` with "v1's cases to relabel" and `--cases/--exclude-cases evals/extraction/v2/cases.jsonl`, although v4 was built against v3 — point them at the v3 baseline or say they show an older build.
+- **F9** `nit` — `backend/app/content/prompts/extraction.md:45-47, 80-82` — v6 wording left beside the v7 rule: "Availability events (`out`, `doubt`) count regardless of the competition" and "rested in a cup tie … those are `doubt` or `out` as the post says, or no event" can still read as "a cup rest is `out`/`doubt`" — reword to injuries and illnesses only and drop "or was rested" in the next prompt version (with F2).
+- **F10** `nit` — `backend/tests/extraction/evaluation/test_results_files.py:281` — `test_v4_spend_within_cap` adds 0 when `dev-iterations.md` loses or renames its "Extraction dev spend" line, so the cap check passes without the dev spend — assert each label is found.
+
+Rejected:
+
+- `mean_of_runs` is reachable only from tests, not from a CLI command — the plan chose this (design item 4: no CLI change; the tests and the report share one definition).
+
+Left out: 14 nit findings

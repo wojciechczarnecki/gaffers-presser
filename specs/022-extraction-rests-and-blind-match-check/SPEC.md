@@ -19,6 +19,9 @@ metrics:
   implement_iterations: 5
   deviations_minor: 13
   deviations_major: 0
+  final_review_blockers: 0
+  final_review_worth_fixing: 5
+  final_review_nits: 5
 ---
 
 # SPEC 022 — Rests give no event, and a match check blind to the event types
