@@ -298,7 +298,10 @@ def test_missing_option_is_a_usage_error():
 def test_gameweek_out_of_range_is_a_usage_error():
     result = CliRunner().invoke(app, ["results-sync", "--gameweek", "39"])
     assert result.exit_code == 2
-    assert "39 is not in the range 1<=x<=38" in plain(result.stderr)
+    # the wording of the range error changes between typer releases; pin only its subject
+    stderr = plain(result.stderr)
+    assert "--gameweek" in stderr
+    assert "38" in stderr
 
 
 def test_unknown_command_is_a_usage_error():
