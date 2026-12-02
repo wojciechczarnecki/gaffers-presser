@@ -9,14 +9,14 @@ metrics:
   started_at: 2026-11-01T04:49
   plan_steps: 10
   plan_changes: 5
-  escalations: 3
+  escalations: 4
   escalations_permission: 0
   escalations_tooling: 0
   plan_review_blockers: 0
   plan_review_majors: 2
   implement_steps: 7
   implement_iterations: 3
-  deviations_minor: 10
+  deviations_minor: 12
   deviations_major: 0
 ---
 
