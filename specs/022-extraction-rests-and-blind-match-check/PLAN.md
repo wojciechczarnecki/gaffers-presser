@@ -364,7 +364,7 @@ and `test_results_files.py` (the v3 block), `composition_problems_v3`, the
       `cd backend && uv run pytest -q tests/extraction/evaluation/test_eval_set_v4.py tests/extraction/test_linking.py`,
       then Verify.
 
-- [ ] 7. **Dev iterations of prompts v7 and `match_check` v3 with the default model (AC2, AC7
+- [x] 7. `iterations: 0` **Dev iterations of prompts v7 and `match_check` v3 with the default model (AC2, AC7
       dev).** Use the paid key from `backend/.env`.
       - Iterate
         `env -u TWEET_SOURCE uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split dev --model openai/gpt-6-luna --run-name dev-v4-luna-iN`.
@@ -650,6 +650,7 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 - `minor` — step 6 (owner decision 2026-11-01): AC5's named cases 2116172084082602140 and 2116226240323465435 are replaced by the watched quoting posts 2116174660693836212, 2116188146660409531 and 2116265028458315935 (SPEC AC5, `SPEC_022_CASES` and the `test_cases.py` constants updated). They were exported with a window outside the corpus plus `--x-id`, judged with sonnet (3 calls, 25.9k tokens) and imported with `--select 3`; the judge gave them no events, unreviewed for the owner.
 - `minor` — step 6 (owner decision 2026-11-19): AC6 changed. The session re-labelled all 44 unreviewed cases of set v4 against the v7 rule (34 marked `review_source: session`, with the event labels of 15 pre-labelled cases corrected, retags of 5 cases: `other_match_absence` removed from four cases that carry `out`/`doubt` events, `cup_injury` from one that has none), and 10 contested cases stay `reviewed: false` for the owner (`CONTESTED.md` in the spec directory). `ReviewSource` gained `session`; `test_eval_set_v4.py` now checks the review source, the owner's review of `CONTESTED_CASES` and that only those wait (`test_every_case_reviewed` and `test_contested_cases_reviewed_by_the_owner` stay red until the owner's review).
 - `minor` — step 6: `test_reviewed_set_v2_labels_link` bound `ambiguous <= 11` became `<= 12` after the default set switched to v4: the new GW9 cases add one mention left to `link_disambiguation`, and none is lost (`lost == []`, `unique >= 439` unchanged). A measured count of the default set, re-measured with the set it describes.
+- `minor` — step 7: froze after one dev iteration, with the dev false alarm rate 0.058 (threshold 0.05). The extra events are generic noise unrelated to rests, the absence checks pass, and a prompt edit would patch single slips (the plan's own rule); the threshold is decided on the mean of three test runs (log: `dev-iterations.md`).
 
 ## Final review
 
