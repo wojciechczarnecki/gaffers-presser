@@ -318,5 +318,6 @@ def test_reviewed_set_v2_labels_link():
                 lost.append((case.id, event.mention, event.fpl_id, ids))
     assert lost == []
     # Measured 2026-10-27 (BACKLOG #57): 439 unique, 11 left to link_disambiguation.
+    # Re-measured on set v4 (spec 022): the new GW9 cases add one ambiguous mention, none lost.
     assert unique >= 439
-    assert ambiguous <= 11
+    assert ambiguous <= 12

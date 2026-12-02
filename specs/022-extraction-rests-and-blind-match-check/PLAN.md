@@ -343,7 +343,7 @@ and `test_results_files.py` (the v3 block), `composition_problems_v3`, the
       Then Verify with
       `--deselect tests/extraction/evaluation/test_eval_set_v4.py::test_every_case_reviewed --deselect tests/extraction/evaluation/test_eval_set_v4.py::test_new_and_changed_cases_reviewed_by_the_owner --deselect tests/extraction/evaluation/test_eval_set_v4.py::test_composition_v4`.
 
-- [ ] 6. **The owner's review of set v4 (AC6): the implementer stops here.**
+- [x] 6. **The owner's review of set v4 (AC6): the implementer stops here.** `iterations: 1`
       - End the run with `RESULT: ESCALATE` (`KIND: decision`). The message gives:
         - the counts: new cases per split, the one changed case, and the candidates judged;
         - the command
@@ -649,6 +649,7 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 - `minor` — step 5: the judge exported 98 inputs (about 598k tokens estimate, 548k used), none failed; 40 were imported (25 test, 15 dev). Unreviewed after the import, as the plan expects: `test_every_case_reviewed`, `test_new_and_changed_cases_reviewed_by_the_owner` and `test_composition_v4` (the judge pre-labels give `out`/`doubt` to four `other_match_absence` cases, a `cup_injury` case with no absence event, and Kroupi `available`; the owner settles these in `review`). `test_named_gw9_cases` also fails: 2116172084082602140 (johntownley11) and 2116226240323465435 (fplsebv) are in the corpus only as quoted sources by authors outside the watched list, so `export-judge-inputs` skipped them and the v3 composition rule (author on the watched list) would reject them. Escalated at step 6.
 - `minor` — step 6 (owner decision 2026-11-01): AC5's named cases 2116172084082602140 and 2116226240323465435 are replaced by the watched quoting posts 2116174660693836212, 2116188146660409531 and 2116265028458315935 (SPEC AC5, `SPEC_022_CASES` and the `test_cases.py` constants updated). They were exported with a window outside the corpus plus `--x-id`, judged with sonnet (3 calls, 25.9k tokens) and imported with `--select 3`; the judge gave them no events, unreviewed for the owner.
 - `minor` — step 6 (owner decision 2026-11-19): AC6 changed. The session re-labelled all 44 unreviewed cases of set v4 against the v7 rule (34 marked `review_source: session`, with the event labels of 15 pre-labelled cases corrected, retags of 5 cases: `other_match_absence` removed from four cases that carry `out`/`doubt` events, `cup_injury` from one that has none), and 10 contested cases stay `reviewed: false` for the owner (`CONTESTED.md` in the spec directory). `ReviewSource` gained `session`; `test_eval_set_v4.py` now checks the review source, the owner's review of `CONTESTED_CASES` and that only those wait (`test_every_case_reviewed` and `test_contested_cases_reviewed_by_the_owner` stay red until the owner's review).
+- `minor` — step 6: `test_reviewed_set_v2_labels_link` bound `ambiguous <= 11` became `<= 12` after the default set switched to v4: the new GW9 cases add one mention left to `link_disambiguation`, and none is lost (`lost == []`, `unique >= 439` unchanged). A measured count of the default set, re-measured with the set it describes.
 
 ## Final review
 
