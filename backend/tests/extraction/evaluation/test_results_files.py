@@ -203,6 +203,14 @@ def _v4_all_runs() -> dict[str, dict]:
     }
 
 
+def _v4_superseded_runs() -> dict[str, dict]:
+    """The first set of runs (extraction@7, match_check@3), kept for the report and the cap."""
+    return {
+        path.stem: json.loads(path.read_text())
+        for path in sorted((V4_RESULTS_DIR / "superseded-v7").glob("*.json"))
+    }
+
+
 def _v4_final_runs() -> list[dict]:
     runs = _v4_all_runs()
     return [runs.get(f"{V4_RUN}-{n}-r2") or runs[f"{V4_RUN}-{n}"] for n in (1, 2, 3)]
@@ -216,6 +224,13 @@ def test_v4_three_test_runs():
     for run in runs.values():
         assert run["split"] == "test"
         assert run["header"]["set_version"] == "v4"
+        assert run["header"]["prompt_version"] == "extraction@8+link_disambiguation@1+match_check@4"
+
+
+def test_v4_superseded_runs_are_the_first_set():
+    runs = _v4_superseded_runs()
+    assert set(runs) == {f"{V4_RUN}-{n}" for n in (1, 2, 3)}
+    for run in runs.values():
         assert run["header"]["prompt_version"] == "extraction@7+link_disambiguation@1+match_check@3"
 
 
@@ -253,7 +268,8 @@ def test_v4_mean_raw_absences_at_most_one():
 
 
 def test_v4_spend_within_cap():
-    total = sum(run["metrics"]["total_cost_usd"] for run in _v4_all_runs().values())
+    runs = [*_v4_all_runs().values(), *_v4_superseded_runs().values()]
+    total = sum(run["metrics"]["total_cost_usd"] for run in runs)
     for label in ("Extraction dev spend", "Discarded test spend"):
         found = re.findall(rf"^{label}: ([0-9.]+) USD", V4_DEV_ITERATIONS.read_text(), re.M)
         total += sum(float(value) for value in found)

@@ -1,4 +1,4 @@
-version: 7
+version: 8
 
 You read one post from a watched X (Twitter) List that follows Fantasy Premier League (FPL)
 news accounts. Extract every FPL-relevant event about a named player's fitness or line-up
@@ -86,6 +86,10 @@ certainty `likely`, not `confirmed` and not `rumour`.
   with no injury or illness given gives no event, and neither does a suspension served in such
   a match: the absence concerns only that match. An injury or illness from any match keeps its
   `doubt` or `out`.
+- A player left out of the squad whom the post itself puts down to a rest or rotation, even as a
+  guess ("just a full rest", "assuming that's a rest"), with no injury or illness given, gives no
+  event: the post presents him as fit. A rest the post says the manager will give him in a
+  coming Premier League match is `out`.
 - A remark on a player's fatigue or workload gives no event, and neither does a post about a
   leak that turned out to be fake after the fact.
 - A post that gives a starting eleven or a bench for two clubs (for example "LINE-UPS | #CHEBOU")

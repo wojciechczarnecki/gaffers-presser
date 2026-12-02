@@ -1,4 +1,4 @@
-version: 3
+version: 4
 
 A post gives or reports news about players of one club: a line-up or a bench, an absence (out,
 injured, ill, suspended, rested, left out of a squad), or a doubt. Decide whether the post's news
@@ -17,7 +17,10 @@ Answer `for_next_pl_match`:
   always true, whichever match the player got hurt in or missed: it carries over to the next
   Premier League match. When the post holds both an injury and a line-up of another match,
   answer true. A player said to be rested from or left out of the next Premier League match
-  itself is true too.
+  itself is true too. A suspension or ban the post gives as starting now or covering the coming
+  league games (a red card, five yellow cards, "begins a three match ban") is true as well: it
+  carries over to the next Premier League match unless the post says it is served in a cup or
+  European tie.
 - false: the news concerns only a different match. That is a line-up for a Champions League,
   Europa League, Conference League, domestic cup or other European tie, a match of a national
   team, a friendly, a women's or youth match, or a Premier League match that has already been
@@ -29,7 +32,8 @@ Answer `for_next_pl_match`:
   ("rested for GW9" after a cup tie) is still about the other match's absence: false.
 
 If the post names an opponent or a competition, compare it with the fixtures: news about an
-opponent that is not the next Premier League opponent is false. If the post does not name the
+opponent that is not the next Premier League opponent is false. An injury, an illness or a ban
+is not decided by the opponent the post names: it carries over, as above. If the post does not name the
 match, use the timing: a line-up published days before the next kickoff, with a midweek match
 in between that the fixtures do not list, is more likely for that other match; a line-up
 published in the last day or two before the next kickoff is for it. A player "not in the squad"
