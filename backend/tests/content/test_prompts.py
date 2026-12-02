@@ -35,9 +35,9 @@ def test_match_check_prompt_has_a_version():
     assert "for_next_pl_match" in prompt.text
 
 
-def test_match_check_prompt_v2_rules():
+def test_match_check_prompt_v4_rules():
     prompt = load_prompt("match_check")
-    assert prompt.version == 2
+    assert prompt.version == 4
     text = prompt.text.lower()
     for phrase in (
         "rest",
@@ -48,8 +48,15 @@ def test_match_check_prompt_v2_rules():
         "cup",
         "european",
         "national",
+        "for_next_pl_match",
+        "players",
     ):
         assert phrase in text
+    for phrase in ("begins a three match ban", "carries over to the next premier league match"):
+        assert phrase in " ".join(text.split()), phrase
+    assert "`Players:`" in prompt.text  # the block _render_match_check sends
+    for gone in ("event type", "events extracted", "<event type>"):
+        assert gone not in text
 
 
 def test_flow_sends_the_loaded_match_check_prompt():
@@ -90,10 +97,10 @@ def test_retrieval_prompts_load_with_a_version(name):
     assert prompt.text.strip()
 
 
-def test_extraction_prompt_v6_rules():
+def test_extraction_prompt_v8_rules():
     prompt = load_prompt("extraction")
     normalised = " ".join(prompt.text.lower().split())
-    assert prompt.version == 6
+    assert prompt.version == 8
     for phrase in (
         "own team",
         "hypothetical",
@@ -108,4 +115,16 @@ def test_extraction_prompt_v6_rules():
         "one of the five types",
     ):
         assert phrase in normalised, phrase
+    for phrase in (
+        "rested, rotated or left out of the squad",
+        "with no injury or illness given gives no event",
+        "a suspension served in such a match",
+        "an injury or illness from any match keeps its",
+        "misses a national-team, cup or european match through an injury or illness",
+        "puts down to a rest or rotation, even as a guess",
+        "with no injury or illness given, gives no event",
+    ):
+        assert phrase in normalised, phrase
+    for gone in ("the match check decides later", "is extracted as the post says it"):
+        assert gone not in normalised, gone
     assert "there is no positive availability type" not in normalised

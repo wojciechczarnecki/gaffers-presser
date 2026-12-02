@@ -96,6 +96,10 @@ and each LLM step that produces data has an evaluation set with recorded results
       and label table for `available`, the group "✅ Wraca do gry", extraction set v3 and its
       test run ([report](reports/extraction-eval-v3.md)) (BACKLOG #24)
       (spec: [020](../specs/020-availability-and-match-check/SPEC.md))
+- [x] Rests give no event and a blind match check: extraction prompt v8 (v7 rule: a rest, rotation
+      or suspension for another match gives no event), `match_check` v4 with no event type in its
+      input, extraction set v4 and three test runs ([report](reports/extraction-eval-v4.md))
+      (spec: [022](../specs/022-extraction-rests-and-blind-match-check/SPEC.md))
 - [x] Alert categories and simpler corroboration rules: five uniform categories with one name
       each, "Gotowy do gry" by reversed news or an FPL flag, one reversal rule with a
       "⚠️ Wcześniej:" line, `benched` against `out`, the judge counting only as a contradiction,

@@ -97,7 +97,7 @@ League fixture, and stores whether the event is about the club's next Premier Le
 line-ups; a failed check stores null and keeps the event. `available` events are not checked.
 
 The evaluation lives in its own module, `python -m app.extraction.evaluation`, and its current
-set is `backend/evals/extraction/v3/` (`cases.jsonl`, `set.json`, and snapshots of the players and the
+set is `backend/evals/extraction/v4/` (`cases.jsonl`, `set.json`, and snapshots of the players and the
 fixtures). The labels start as the Claude Code session judge's candidates with
 `"reviewed": false` ([EVALUATION](EVALUATION.md), "The extraction procedure"); review each case (fix
 the expected events, set `"reviewed": true`) before evaluating — `evaluate` refuses unreviewed
@@ -110,22 +110,22 @@ unreviewed case; `--split dev|test` narrows the run and `--id <case id>` reopens
 reviewed or not. The commands, none of them run by `pytest`:
 
 ```bash
-uv run python -m app.extraction.evaluation snapshot-players --set evals/extraction/v3
-uv run python -m app.extraction.evaluation snapshot-fixtures --set evals/extraction/v3
-uv run python -m app.extraction.evaluation prelabel --set evals/extraction/v3 \
+uv run python -m app.extraction.evaluation snapshot-players --set evals/extraction/v4
+uv run python -m app.extraction.evaluation snapshot-fixtures --set evals/extraction/v4
+uv run python -m app.extraction.evaluation prelabel --set evals/extraction/v4 \
   --model google/gemini-3.1-flash-lite       # paid pre-labels; v2 and v3 used the session judge instead
-uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v3 --out $SCRATCH/judge
+uv run python -m app.extraction.evaluation export-judge-inputs --set evals/extraction/v4 --out $SCRATCH/judge
 uv run python -m app.extraction.evaluation estimate --export $SCRATCH/judge
 uv run python -m app.extraction.evaluation import-judge --export $SCRATCH/judge \
   --judge-model "claude-sonnet-5-5 (Claude Code session)"
-uv run python -m app.extraction.evaluation review --set evals/extraction/v3 --split test
-uv run python -m app.extraction.evaluation spend --results-dir evals/extraction/results/v3
-uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v3 \
-  --baseline evals/extraction/v2/cases.jsonl
-uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v3 --split dev \
+uv run python -m app.extraction.evaluation review --set evals/extraction/v4 --split test
+uv run python -m app.extraction.evaluation spend --results-dir evals/extraction/results/v4
+uv run python -m app.extraction.evaluation compare-labels --set evals/extraction/v4 \
+  --baseline evals/extraction/v3/cases.jsonl   # v4 was built against v3
+uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split dev \
   --model openai/gpt-6-luna
-uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v3 --split test \
-  --model openai/gpt-6-luna --run-name test-v3-openai-gpt-6-luna   # needs USD_PLN_RATE; tune on dev only
+uv run python -m app.extraction.evaluation evaluate --set evals/extraction/v4 --split test \
+  --model openai/gpt-6-luna --run-name test-v4-openai-gpt-6-luna   # needs USD_PLN_RATE; tune on dev only
 ```
 
 `evaluate` runs the whole flow with the model under test and scores the events the read-time
