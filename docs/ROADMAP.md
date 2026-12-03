@@ -111,9 +111,17 @@ and each LLM step that produces data has an evaluation set with recorded results
       engineering process (specs, ADRs, evaluation, tracing), a sample presser on made-up
       data, the commands moved to a development guide ([DEVELOPMENT](DEVELOPMENT.md))
       (fast path, no spec)
-- [ ] LLM-written per-player alert summary with a faithfulness evaluation, deferred until
-      the items above are done: it only summarises the facts already in the alert and neither
-      chooses what or when to send nor changes grades (spec: TBD)
+- [ ] LLM-written per-player alert summary in Polish FPL language: one line saying what the
+      posts report (the injury, the manager's words, the expected return), so the alert and its
+      WhatsApp text read without opening the links. It only summarises the posts and facts
+      already behind the alert and neither chooses what or when to send nor changes grades. An
+      alert glossary of team-news terms from fantasypl.pl (the presser glossary's source),
+      approved by the owner once as a term list, with the anglicisms the community keeps
+      ("hamstring"). Evaluated with no manual labelling: deterministic checks (every name,
+      number, date and quote found in the source posts or FPL data; no contradiction of the
+      card's category; no rejected term) and the session judge splitting each summary into
+      claims checked against the posts, on real alerts of past gameweeks; the owner's check of
+      about 5 cards is optional and the report says whether it was done (spec: TBD)
 
 ## Stage 3 — League presser
 
@@ -154,27 +162,48 @@ and each LLM step that produces data has an evaluation set with recorded results
       version 8 with `rank_ratio` and `rank_change_percent` (up to 1,75 times), writer prompt
       version 14 ("prawie 2 razy gorszy", "ponad 5 razy", "rank lepszy o 38%"), judge
       prompt version 10, evaluation set v8 (fast path, from the owner's reading)
-- [ ] Slang glossary and style examples (from X and Polish FPL podcasts) (spec: TBD)
+- [x] Slang glossary and style examples: taken from fantasypl.pl and tuned by the owner's
+      readings of real pressers (GW1–7) instead of X and podcasts; more sources wait on BACKLOG
+      #67, and the team-news vocabulary goes into the alert summary (Stage 2)
 
-## Stage 4 — Source credibility and Q&A
+## Stage 4 — Leak settlement: the system against the real line-ups
 
-- [ ] Settle leaks against the ground truth; per-account accuracy shown in alerts (spec: TBD)
-- [ ] Q&A agent with cited sources (BACKLOG #56), routing between SQL and retrieval; it brings back the
-      `free` slice of retrieval set v2 (BACKLOG #56) (spec: TBD)
-- [ ] Podcast transcripts as a knowledge source (spec: TBD)
-
-## Stage 5 — Operational hardening
-
-- [ ] Cost tracking against the monthly budget, with a warning before it is exceeded
+- [ ] Settle leaks and alerts against the ground truth stored since Stage 0 (`starts`,
+      `minutes` of the first Premier League match after the deadline), with no LLM cost:
+      per-account accuracy with confidence intervals, shown in alerts above a minimum sample;
+      the alerts' precision and their misses (owned players who did not start and got no
+      alert); each miss triaged as an extraction error, a wrong source, a corroboration error
+      or a late change; settlement outcomes posted as Langfuse scores on the extraction traces
       (spec: TBD)
-- [ ] Evaluation regression in CI for prompt and model changes (spec: TBD)
-- [ ] Failure alerting: a silent source, a failed job, a missed deadline window (spec: TBD)
+- [ ] Statistics in the evaluation tooling: bootstrap confidence intervals, paired tests
+      between runs on the same cases and the mean over repeated runs, then the threshold
+      decisions that rest on gaps inside the noise (BACKLOG #60, #63) (spec: TBD)
+- [ ] Prompt fixes driven by the settled misses: their cases added to the extraction and
+      corroboration sets, the next extraction and match-check prompts and the corroboration
+      judge's labels (BACKLOG #58, #59, #64) (spec: TBD)
+
+## Stage 5 — Wrapped and the deployment
+
+- [ ] Wrapped: a season review for any FPL team ID on a public web page (React), free as a
+      viral hook; its features and look are settled first in the `/pipeline:idea` dialog
+      (spec: TBD)
+- [ ] Production deployment on Railway together with Wrapped's public page: the worker,
+      PostgreSQL and the web app leave the owner's computer (BACKLOG #37, DECISIONS
+      2026-12-03) (spec: TBD)
+
+## Stage 6 — Operational hardening
+
+- [ ] Failure alerting, first in this stage: a silent source, a failed job, a missed alert
+      slot, and an outside heartbeat for a machine that stopped (spec: TBD)
+- [ ] Cost tracking against the monthly budget, the corroboration judge's cost included, with
+      a warning before the budget is exceeded (spec: TBD)
+- [ ] Evaluation regression in CI for prompt and model changes, with the tolerance from the
+      Stage 4 statistics (BACKLOG #66) (spec: TBD)
 
 ## After the MVP
 
 ### Product
 
-- [ ] Wrapped: season review for any team ID (web, React), free as a viral hook
 - [ ] Multi-tenancy: any league, alert subscriptions
 - [ ] Paid alerts (requires the official X API)
 
@@ -183,3 +212,10 @@ and each LLM step that produces data has an evaluation set with recorded results
 - [ ] WhatsApp delivery (unofficial library on a second number)
 - [ ] Messenger delivery
 - [ ] Replying in the chat (requires members' consent)
+
+### Questions in the chat (after a chat channel exists)
+
+- [ ] Q&A agent with cited sources (BACKLOG #1, #56), routing between SQL and retrieval; it
+      brings back the `free` slice of retrieval set v2 (spec: TBD)
+- [ ] Podcast transcripts as a knowledge source, the long-document chunking the tweets never
+      needed (BACKLOG #8) (spec: TBD)

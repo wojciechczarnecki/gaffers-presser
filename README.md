@@ -25,8 +25,8 @@ official FPL flags lag behind. The Gaffer's Presser does two things for a group 
   key moments on the pitch, the table and overall-rank moves. Every fact comes from SQL; the
   LLM only writes.
 
-Planned next: each account's measured leak accuracy shown in the alerts, and a Q&A agent over
-the posts and the FPL data (Stage 4).
+Planned next: a one-line summary of each alert's posts, then each account's measured leak
+accuracy shown in the alerts (Stage 4) and a season review, Wrapped (Stage 5).
 
 ## Architecture
 

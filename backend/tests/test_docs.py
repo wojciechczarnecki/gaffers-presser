@@ -258,9 +258,8 @@ def test_readme_results_free_slice_row_and_roadmap():
         assert f"docs/reports/{report}" in results, report
     (free,) = [row for row in _rows() if row.startswith("| 56 |")]
     assert " P3 " in free and "`free` slice" in free
-    assert (
-        free.rstrip().rstrip("|").rsplit("|", 1)[-1].strip() == "building the Q&A agent (Stage 4)"
-    )
+    trigger = free.rstrip().rstrip("|").rsplit("|", 1)[-1].strip()
+    assert trigger == "building the Q&A agent (after a chat channel exists)"
     roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
     (qa,) = [line for line in roadmap.splitlines() if "Q&A agent with cited sources" in line]
     assert "#56" in qa
@@ -269,7 +268,7 @@ def test_readme_results_free_slice_row_and_roadmap():
     assert "reports/retrieval-eval-v2.md" in item and "adr/0009-" in item
     evaluation = (ROOT / "docs" / "EVALUATION.md").read_text(encoding="utf-8")
     assert "2026-10-10T10:00" in evaluation and "2026-10-10T18:30" not in evaluation
-    assert "not judged until Stage 4" in evaluation
+    assert "not judged until the Q&A agent" in evaluation
 
 
 def test_extraction_report_v2_has_every_section():

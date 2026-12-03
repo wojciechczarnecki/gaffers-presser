@@ -44,7 +44,7 @@ Product content is Polish and lives in files, never as string literals in code:
   `backend/tests/conftest.py`.
 - LLM steps are unit-tested against a fake model — no network and no cost in `pytest`.
   Evaluation sets run through a separate command, never inside `pytest` (a CI regression
-  run comes in stage 5).
+  run comes in stage 6).
 - External APIs (FPL, X, e-mail) are tested against recorded payloads. Payloads with
   managers or leagues are synthetic; public player data may be real.
 - Tests that need PostgreSQL run against a container (locally and in CI), never a shared
