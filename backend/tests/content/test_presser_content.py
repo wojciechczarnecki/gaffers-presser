@@ -26,9 +26,9 @@ WRITER_HEADERS = (
 )
 
 
-def test_writer_prompt_v13_rules():
+def test_writer_prompt_v14_rules():
     prompt = load_prompt("presser_writer")
-    assert prompt.version == 13
+    assert prompt.version == 14
     positions = [prompt.text.index(header) for header in WRITER_HEADERS]
     assert positions == sorted(positions)
     assert prompt.text.index("⚽") < prompt.text.index("🪑")
@@ -105,6 +105,13 @@ def test_writer_prompt_v13_rules():
         "Never present a personal record as the league's",
         "Tell each player's story once",
         "only when he is in `biggest_climbers` or `biggest_fallers`",
+        "chosen by the exact ratio behind `rank_ratio`",
+        "The reader must see the change with the ranks",
+        "`rank_change_percent`",
+        '"prawie 4 razy lepszy" for 3,6',
+        '"prawie 3 razy" for 2,5',
+        "only the\n  managers in the lists are the biggest",
+        "Never justify the biggest move by its places",
         "never with more than one decimal",
         "A captain's points always belong in",
         "the multipliers of the\n  pair are in its `swing`",
@@ -114,9 +121,9 @@ def test_writer_prompt_v13_rules():
     assert "mln" not in prompt.text.replace('"mln"', "")
 
 
-def test_judge_prompt_v9_checks_counts_streaks_and_rounding():
+def test_judge_prompt_v10_checks_counts_streaks_and_rounding():
     prompt = load_prompt("presser_judge")
-    assert prompt.version == 9
+    assert prompt.version == 10
     for needle in (
         "pitch",
         "key moment",
@@ -154,6 +161,10 @@ def test_judge_prompt_v9_checks_counts_streaks_and_rounding():
         "given to the wrong manager",
         "A personal record",
         "`biggest_climbers` or `biggest_fallers`",
+        "the row's\n`rank_change_percent`",
+        '"prawie N razy" when `rank_ratio` is\nunder N with a decimal of 5 or more',
+        "the lists are chosen on the exact ratio",
+        "justified by its places",
         "more than one decimal",
         "a movement in places has no threshold",
         '"kolejny raz") is',

@@ -149,6 +149,11 @@ and each LLM step that produces data has an evaluation set with recorded results
       evaluation set v7), style examples to match, guards on ended streaks, ranks just past 1M,
       empty lists, counterfactuals, distinct captains and self-corrections; checked by reading
       6 dev pressers before and after (BACKLOG #35, fast path)
+- [x] The biggest overall climb and fall told by how many times the rank changed, as the code
+      chooses them, instead of places that made a smaller move look like the biggest: fact sheet
+      version 8 with `rank_ratio` and `rank_change_percent` (up to 1,75 times), writer prompt
+      version 14 ("prawie 2 razy gorszy", "ponad 5 razy", "rank lepszy o 38%"), judge
+      prompt version 10, evaluation set v8 (fast path, from the owner's reading)
 - [ ] Slang glossary and style examples (from X and Polish FPL podcasts) (spec: TBD)
 
 ## Stage 4 — Source credibility and Q&A

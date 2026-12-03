@@ -80,6 +80,10 @@ def _check_ranks(sheet: FactSheet) -> list[str]:
             continue
         if row.movement != (None if before is None else before - now):
             problems.append("overall: a movement does not match the ranks")
+        if row.rank_ratio != ranks.rounded_ratio(now, before):
+            problems.append("overall: a rank ratio does not match the ranks")
+        if row.rank_change_percent != ranks.change_percent(now, before):
+            problems.append("overall: a rank change in percent does not match the ranks")
         if row.entered != ranks.thresholds_entered(now, before, first):
             problems.append("overall: entered thresholds do not match the ranks")
         if row.left != ranks.thresholds_left(now, before):

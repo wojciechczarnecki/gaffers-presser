@@ -1,3 +1,4 @@
+import math
 from collections.abc import Iterable
 from fractions import Fraction
 
@@ -32,6 +33,26 @@ def move_ratio(now: int, before: int) -> Fraction:
     if now <= before:
         return Fraction(before, now)
     return Fraction(now, before)
+
+
+# above this ratio a change is "prawie 2 razy", never a percent (a fall of more than 75%)
+PERCENT_MAX_RATIO = Fraction(7, 4)
+
+
+def _half_up(value: Fraction) -> int:
+    return math.floor(value + Fraction(1, 2))
+
+
+def rounded_ratio(now: int, before: int | None) -> float | None:
+    if before is None or now == before:
+        return None
+    return _half_up(move_ratio(now, before) * 10) / 10
+
+
+def change_percent(now: int, before: int | None) -> int | None:
+    if before is None or now == before or move_ratio(now, before) > PERCENT_MAX_RATIO:
+        return None
+    return _half_up(Fraction(abs(before - now) * 100, before))
 
 
 def leaders(moves: Iterable[tuple[str, int, int]], rising: bool) -> list[str]:
