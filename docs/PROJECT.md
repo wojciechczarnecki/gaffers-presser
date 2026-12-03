@@ -70,12 +70,25 @@ Grouped by roadmap stage (`docs/ROADMAP.md`).
 - FR-3.2 Deliver it by e-mail, ready to paste into WhatsApp.
 - FR-3.3 Track the season race for the end-of-season top 3.
 
-**Stage 4 — Source credibility and Q&A**
-- FR-4.1 After each gameweek, settle every leak against the ground truth (FR-0.4) and keep
-  a per-account accuracy score; show it in alerts.
-- FR-4.2 Answer questions such as "what do we know about Palmer before this gameweek?"
+**Stage 4 — Leak settlement**
+- FR-4.1 After each gameweek, settle every leak and alert against the ground truth (FR-0.4)
+  and keep a per-account accuracy score; show it in alerts.
+- FR-4.2 Measure the alerts' precision and misses against the real line-ups and use the
+  misses to improve the extraction and corroboration prompts.
+
+**Stage 5 — Wrapped and the deployment**
+- FR-5.1 A season review for any FPL team ID on a public web page, free as a viral hook.
+- FR-5.2 The system runs in production on Railway, off the owner's computer.
+
+**Stage 6 — Operational hardening**
+- FR-6.1 Alert the owner about a silent source, a failed job, a missed alert slot or a
+  stopped machine; track costs against the budget; run the evaluations in CI on prompt and
+  model changes.
+
+**After the MVP — questions in the chat** (once a chat channel exists)
+- FR-7.1 Answer questions such as "what do we know about Palmer before this gameweek?"
   with cited sources (an agent choosing between SQL and retrieval).
-- FR-4.3 Add Polish FPL podcast transcripts as a knowledge and slang source.
+- FR-7.2 Add Polish FPL podcast transcripts as a knowledge source.
 
 ## Non-functional requirements
 
