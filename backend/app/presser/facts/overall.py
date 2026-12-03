@@ -12,6 +12,8 @@ def _row(now: int, before: int | None, name: str, gameweek: int) -> OverallRow:
         overall_rank=now,
         previous_overall_rank=before,
         movement=None if before is None else before - now,
+        rank_ratio=ranks.rounded_ratio(now, before),
+        rank_change_percent=ranks.change_percent(now, before),
         entered=ranks.thresholds_entered(now, before, first),
         left=ranks.thresholds_left(now, before),
         notable=ranks.is_notable(now, before, first),

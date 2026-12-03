@@ -34,6 +34,8 @@ def ranked_sheet(gameweek: int = 5) -> FactSheet:
                     "overall_rank": 8_000,
                     "previous_overall_rank": 12_000,
                     "movement": 4_000,
+                    "rank_ratio": 1.5,
+                    "rank_change_percent": 33,
                     "entered": [10_000],
                     "left": [],
                     "notable": True,
@@ -43,6 +45,8 @@ def ranked_sheet(gameweek: int = 5) -> FactSheet:
                     "overall_rank": 1_900_000,
                     "previous_overall_rank": 900_000,
                     "movement": -1_000_000,
+                    "rank_ratio": 2.1,
+                    "rank_change_percent": None,
                     "entered": [],
                     "left": [1_000_000],
                     "notable": True,
@@ -74,6 +78,8 @@ def test_first_gameweek_sheet_with_entered_thresholds_is_consistent():
     for row in value.overall.rows:
         row.previous_overall_rank = None
         row.movement = None
+        row.rank_ratio = None
+        row.rank_change_percent = None
     value.overall.rows[0].entered = [10_000]
     value.overall.rows[1].entered = []
     value.overall.rows[1].left = []
@@ -100,6 +106,14 @@ def test_first_gameweek_sheet_with_entered_thresholds_is_consistent():
         (
             "overall: a movement does not match the ranks",
             lambda v: setattr(v.overall.rows[0], "movement", 3_999),
+        ),
+        (
+            "overall: a rank ratio does not match the ranks",
+            lambda v: setattr(v.overall.rows[0], "rank_ratio", 4.0),
+        ),
+        (
+            "overall: a rank change in percent does not match the ranks",
+            lambda v: setattr(v.overall.rows[0], "rank_change_percent", 50),
         ),
         (
             "overall: entered thresholds do not match the ranks",

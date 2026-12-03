@@ -334,6 +334,14 @@ class OverallRow(Strict):
     previous_overall_rank: int | None
     # previous - now; positive = climbed; None without a previous rank
     movement: int | None
+    # how many times the rank changed: previous / now for a climb, now / previous for a fall,
+    # one decimal rounded half up; the biggest climbers and fallers are chosen by the exact ratio;
+    # None without a previous rank or with an unchanged rank
+    rank_ratio: float | None
+    # up to a 1.75x change only: the change of the rank against the previous one, in whole
+    # percent rounded half up (10k -> 6k is 40, 6k -> 10k is 67, at most 75 for a fall); None
+    # above 1.75x, without a previous rank and with an unchanged rank
+    rank_change_percent: int | None
     entered: list[int] = Field(default_factory=list)
     left: list[int] = Field(default_factory=list)
     notable: bool
@@ -346,7 +354,7 @@ class Overall(Strict):
 
 
 class FactSheet(Strict):
-    version: Literal[7] = 7
+    version: Literal[8] = 8
     league: str
     season: str
     gameweek: int

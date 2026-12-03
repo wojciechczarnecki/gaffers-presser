@@ -1,4 +1,4 @@
-version: 9
+version: 10
 
 You check the faithfulness of a short Polish text, the "presser" of a Fantasy Premier League (FPL)
 mini-league, against the facts it was written from. You are given the fact sheet (JSON, computed
@@ -76,7 +76,17 @@ entry that names him) is `unsupported`. A personal record (a winner's or a flop'
 `personal_best` or `personal_worst`, `personal_bests`, `personal_worsts`) presented as the
 league's record ("najgorszy wynik sezonu w lidze" when
 `worst_gameweek` names another manager) is `unsupported`, and so is "największy skok" or
-"największy spadek" for a manager who is not in `biggest_climbers` or `biggest_fallers`.
+"największy spadek" for a manager who is not in `biggest_climbers` or `biggest_fallers`. A
+change of rank in percent ("rank lepszy o 38%") is `supported` only when it is the row's
+`rank_change_percent`. A ratio of ranks is `supported` only when it is the row's `rank_ratio`
+said as a whole number: "N razy" for a whole `rank_ratio`, "prawie N razy" when `rank_ratio` is
+under N with a decimal of 5 or more ("prawie 2 razy" for 1,8, "prawie 3 razy" for 2,5, "prawie 4
+razy" for 3,6), "ponad N razy" when it is above N with a decimal under 5 ("ponad 5 razy" for
+5,3); a ratio with a decimal ("3,6 razy") or for a row with `rank_change_percent` set is
+`unsupported`. Two rows may show the same `rank_ratio` while only one is in `biggest_climbers`
+or `biggest_fallers`: the lists are chosen on the exact ratio. The biggest climb or fall justified by its places
+("największy skok, o 5k miejsc" with no ratio or percent) or set against a larger move in places
+is `unsupported`, because the biggest moves are chosen by `rank_ratio`.
 
 A count in the season ("drugi raz", "trzecia wygrana", "znowu", "kolejny raz") is `supported` only when
 `nth_of_season`, `gameweek_wins_to_date` or `gameweek_flops_to_date` gives it. "Z rzędu", a

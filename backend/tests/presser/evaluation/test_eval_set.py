@@ -52,6 +52,8 @@ RANK_KEYS = {
     "overall_rank",
     "previous_overall_rank",
     "movement",
+    "rank_ratio",
+    "rank_change_percent",
     "entered",
     "left",
 }

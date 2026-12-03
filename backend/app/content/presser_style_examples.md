@@ -64,4 +64,4 @@ the writer never copies a phrase or a joke from them.
 
 📊 *Tabela:* Przez pięć kolejek Nocna Zmiana i Zardzewiały Gwizdek szły łeb w łeb, a teraz Nocna Zmiana po raz pierwszy wyprzedziła rywala, o 2 punkty. Stalowe Łydki prowadzą, a Młyn Zakładowy trzyma trzecią lokatę.
 
-🌍 *Overall:* Zbychu wszedł do top 100k, bo poprawił się ze 120k na 74k. Mati spadł z 3,2M na 4,1M.
+🌍 *Overall:* Zbychu wszedł do top 100k i zaliczył największy skok kolejki: ze 120k na 74k, rank lepszy o 38%. Mati spadł z 3,2M na 4,1M.
