@@ -9,7 +9,7 @@ the session. Decided on 2026-10-12 (DECISIONS) for the presser model comparison 
 - A model comparison or a prompt check that a person starts and watches. The judge is then
   about 90% of the paid cost (the presser test split: writers about $0.8 for five models,
   the API judge about $6), and the owner's budget for one check is about $5.
-- Not for unattended runs (an evaluation regression in CI, Stage 5): nobody is there to run
+- Not for unattended runs (an evaluation regression in CI, Stage 6): nobody is there to run
   the session, so those keep an API judge.
 
 ## Rules that keep it comparable with an API judge
@@ -129,7 +129,7 @@ uv run python -m app.retrieval.evaluation evaluate --split test --reference-judg
 uv run python -m app.retrieval.evaluation compare evals/retrieval/results/test-v2-*.json
 ```
 
-- **The `free` slice is not judged until Stage 4** (BACKLOG #56): it decides nothing in production
+- **The `free` slice is not judged until the Q&A agent** (BACKLOG #56): it decides nothing in production
   today. For set v2 only the `player` slice's numbers count: `evaluate` and `compare` still print a
   `free` table, which is unjudged and to be ignored.
 - **The `alerts` window rule now follows the production floor** (DECISIONS 2026-10-22: the
