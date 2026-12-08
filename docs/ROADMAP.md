@@ -121,7 +121,8 @@ and each LLM step that produces data has an evaluation set with recorded results
       number, date and quote found in the source posts or FPL data; no contradiction of the
       card's category; no rejected term) and the session judge splitting each summary into
       claims checked against the posts, on real alerts of past gameweeks; the owner's check of
-      about 5 cards is optional and the report says whether it was done (spec: TBD)
+      about 5 cards is optional and the report says whether it was done
+      (spec: [023](../specs/023-alert-player-summary/SPEC.md))
 
 ## Stage 3 — League presser
 
