@@ -424,7 +424,7 @@ Supported share = supported ÷ all judged claims of the run.
       row written, as `test_preview_prints_and_writes_nothing` checks).
       Automatic verification: `cd backend && uv run pytest -q tests/worker tests/alerts/test_cli.py` `iterations: 0`
 
-- [ ] 12. Evaluation set v1: builder and the built set — files:
+- [x] 12. Evaluation set v1: builder and the built set — files:
       `backend/app/alerts/evaluation/__init__.py`, `__main__.py`, `cli.py`, `cases.py`,
       `building.py`, `backend/evals/alert_summary/v1/category_labels.toml`,
       `backend/tests/alerts/evaluation/__init__.py`,
@@ -447,7 +447,7 @@ Supported share = supported ÷ all judged claims of the run.
       (read from the Compose database, never printed into the repository).
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/evaluation/test_building.py && uv run python -m app.alerts.evaluation check-set`
       (`check-set` loads the set and prints the composition; it fails on a split below 12 dev
-      or 25 test cases or a category with no case in the test split)
+      or 25 test cases or a category with no case in the test split) `iterations: 0`
 
 - [ ] 13. Evaluation runner and metrics — files: `backend/app/alerts/evaluation/runner.py`,
       `backend/app/alerts/evaluation/cli.py`, `backend/tests/alerts/evaluation/test_runner.py`.
