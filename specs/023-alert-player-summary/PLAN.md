@@ -45,7 +45,8 @@ Read for this plan:
   with their effect (checked by `tests/test_docs.py`), variables in the variable list.
 - `docs/PROJECT.md` — searched for `PRESSER_MODEL`: the swap list (line ~104) gains the new
   setting.
-- `docs/BACKLOG.md` — searched for "summar", "alert glossary": nothing to change.
+- `docs/BACKLOG.md` — searched for "summar", "alert glossary": no row yet; step 19 adds the
+  P3 row for summary reuse that SPEC → Out of scope sends there.
 - `docs/adr/` — listed: the next number is 0012.
 - Code read in full: `app/alerts/service.py`, `breaking.py`, `render.py`, `schemas.py`,
   `models.py`, `store.py`, `config.py`, `cli.py`; `app/llm/chat.py`, `models.py`, `pricing.py`,
@@ -107,8 +108,12 @@ and the phrases contradicting each category (AC16). Detailed rules:
 - `quotes`: every span in `"…"`, `„…”`, `“…”`, `«…»` appears verbatim (case-folded, stripped)
   in a post's text; an unclosed quote fails.
 - `numbers`: every digit group (`\d+(?:[.,]\d+)?`, ranges split on `-`/`–`, `%` dropped) appears
-  as a number in a post or the flag news, or as its English word; digits inside a glossary term
-  that holds digits (`11-tce`, `75%`) are removed before the check.
+  as a number in a post or the flag news, or as its English word. Only the terms listed in
+  `alert_summary_checks.toml` as `number_free_terms` (the line-up forms `11-tce`, `11-tka`,
+  `11-stce`, where the digits are not a fact) are removed before the check. No other digit is
+  ever removed: not a percentage ("75%" needs 75 in a post or the flag news) and not the digits
+  of other glossary entries ("4–8 tygodni przerwy", "min. 3 tygodnie" are facts the check must
+  find), so the list is explicit and never derived from the glossary.
 - `dates`: every Polish weekday or month stem in the line maps to an English or Polish name that
   appears in a post or the flag news.
 - `names`: every capitalised word that is not the first of the line or of a sentence (after
@@ -164,10 +169,12 @@ comparison (step 18) sets the winner, so nothing changes in production before th
 
 **Rendering (AC1, AC2, AC4).** `PlayerReport` gains `summary: CardSummary | None = None`
 (`line: str | None`, `attempts: tuple[SummaryAttempt, ...]`). `Card` gains `summary: str |
-None` (the line only when the final outcome is `generated`). Templates: `[text] summary =
-"{summary}"`, `[whatsapp] summary = "{summary}"`, `[html] card_summary` (a `<div>` with a
-trailing newline) and a `{summary}` placeholder in `[html] card` placed at the start of the
-details line, the same way `{notes}` is, so an empty value renders byte-for-byte as today.
+None` (the line only when the final outcome is `generated`). Templates: `[text] card_summary =
+"{line}"`, `[whatsapp] card_summary = "{line}"`, `[html] card_summary` (a `<div>` with a
+trailing newline) and a `{card_summary}` placeholder in `[html] card` placed at the start of the
+details line, the same way `{notes}` is, so an empty value renders byte-for-byte as today. The
+name `card_summary` everywhere, because `alert_email.toml` already has a `[summary]` table and
+an `[html] summary` key for the header counter line.
 
 **Storage (AC18).** Table `alert_summary`: `id` PK; `alert_id` FK `alert.id` not null, indexed;
 `player_season`, `player_fpl_id` (FK `player`); `attempt` int; `line` text null; `outcome` str;
@@ -182,7 +189,9 @@ null; `cost_usd`, `latency_seconds` float null; `trace_id` str null; `created_at
 part (`delivery_log.text_body`: player line with the category label, the anchor and supporting
 URLs under the sources label, the contradicting URLs, the reversal line), with the post texts read
 from `tweet` by the x_id in each URL and the player identified through the alert's `alert_post`
-rows holding the anchor x_id. Rejected: re-running corroboration at the alert's `as_of`, because
+rows holding the anchor x_id — when several players share that x_id (a breaking alert naming
+two players), the one whose `web_name` matches the card's player line; no match is a counted
+skip. Rejected: re-running corroboration at the alert's `as_of`, because
 re-extractions and judge calls since then change the cards, and the judge calls cost money. The
 category label maps to the event type through a table of every label the template has had
 (`evals/alert_summary/v1/category_labels.toml`, built from the git history of
@@ -292,9 +301,10 @@ Supported share = supported ÷ all judged claims of the run.
       exactly 160 passes, `*bold*`, a link in Markdown, an emoji); `test_quotes_*` (a verbatim
       English quote passes ignoring case and outer spaces, a translated quote fails, an unclosed
       quote fails, each quote style, no quotes passes); `test_numbers_*` (a number in a post, in
-      the flag news, a range "2–3" with both ends present and with one missing, "75%", a digit
-      matching "two" in the post, "w 11-tce" passes with no 11 in the posts, a number found
-      nowhere fails); `test_dates_*` ("w sobotę" passes when a post says "Saturday", fails
+      the flag news, a range "2–3" with both ends present and with one missing, "75%" passing
+      with "75% chance" in the flag news and failing with none, "4–8 tygodni przerwy" failing
+      when no post holds 4 and 8, a digit matching "two" in the post, "w 11-tce" passes with no
+      11 in the posts, a number found nowhere fails); `test_dates_*` ("w sobotę" passes when a post says "Saturday", fails
       otherwise; "grudnia" with "December"; a Polish weekday in the flag news). `CheckContext`
       and `run_checks` (first failed name or `None`) land here with the four checks in order.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py`
@@ -335,8 +345,12 @@ Supported share = supported ÷ all judged claims of the run.
       `tmp_path`) gives `None`; no `OPENROUTER_API_KEY` gives `None`; a model without a
       `model_settings.toml` row and one without a `prices.toml` row raise `ConfigError` naming
       `ALERT_SUMMARY_MODEL`; a catalogued model gives an `LlmConfig`; the summary chat model uses
-      temperature 0 and a 10 000 ms timeout. `.env.example` gets `ALERT_SUMMARY_MODEL=` and the
-      env-example test covers `AlertSummarySettings`. `tracing.py`: `make_summary_tracer`
+      temperature 0 and a 10 000 ms timeout. `.env.example` gets the variable commented out
+      (`# ALERT_SUMMARY_MODEL=` with a note: leave unset for the default, an empty value turns
+      summaries off), because the file's other variables are empty placeholders meaning "the
+      default" and a copied active `ALERT_SUMMARY_MODEL=` would silently turn summaries off; the
+      env-example test covers `AlertSummarySettings` and asserts the variable is named in the
+      file but never as an active empty assignment. `tracing.py`: `make_summary_tracer`
       (`generation_name="alert-summary"`), as in `app/presser/tracing.py`.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_config.py tests/test_env_example.py`
 
@@ -509,7 +523,8 @@ Supported share = supported ÷ all judged claims of the run.
 - [ ] 19. Report, ADR 0012 and documents — files:
       `docs/reports/alert-summary-eval-v1.md`, `docs/adr/0012-alert-summary-model.md`,
       `docs/adr/README.md`, `docs/DECISIONS.md`, `docs/DEVELOPMENT.md`, `docs/DEPLOYMENT.md`,
-      `docs/PROJECT.md`, `docs/EVALUATION.md`, `docs/ROADMAP.md`, `backend/tests/test_docs.py`.
+      `docs/PROJECT.md`, `docs/EVALUATION.md`, `docs/ROADMAP.md`, `docs/BACKLOG.md`,
+      `backend/tests/test_docs.py`.
       Report: the per-model table (pass rate, failures per check, empty share, p50/p95, cost per
       card and season, supported share, category agreement, rightly-empty share, inflection
       errors), the set's composition and skip counts, the judge and its vendor overlap with
@@ -521,7 +536,10 @@ Supported share = supported ÷ all judged claims of the run.
       variable and migration `0015` (`alert_summary`, new table only, run before starting the
       worker on this version). PROJECT: `ALERT_SUMMARY_MODEL` in the swap list. EVALUATION: "The
       alert summary procedure" and the new schema in "Other evaluations". ROADMAP: tick the
-      Stage 2 item with the report link. Tests first in `test_docs.py`:
+      Stage 2 item with the report link. BACKLOG: a new P3 row (#68) "reuse a stored summary
+      for an unchanged card in a later alert of the same deadline", trigger: slot alerts run
+      late because of summary calls, or their cost shows up in the budget (SPEC → Out of
+      scope). Tests first in `test_docs.py`:
       `test_alert_summary_report_adr_and_docs` (report sections, ADR names the default,
       DECISIONS/PROJECT/DEVELOPMENT name `ALERT_SUMMARY_MODEL`),
       `test_deployment_lists_migration_0015` (`0015`, `alert_summary`), `test_roadmap_023_ticked`.
@@ -547,6 +565,11 @@ Supported share = supported ÷ all judged claims of the run.
 - **Breaking threads after the limit.** A timed-out call keeps running until its 10 s request
   timeout; its result is dropped and it writes nothing to the database (rows are written by the
   alert's thread). Its Langfuse generation may arrive after the score; that is fine.
+- **Slot latency bound (AC2).** A slot player's summary adds at most two calls of at most 10 s
+  each to its pool thread; a 47-player digest on 6 workers gains at most about 8 rounds × 20 s
+  ≈ 160 s in the worst case (all calls timing out), well inside the 60-minute news slot and the
+  evening digest, so no summary can push a slot past its cutoff check in `run_slot` unless the
+  owner configures a slot only minutes before the deadline. A set stop event starts no call.
 - **Database pool.** The summary step makes no database call, so it does not count against the
   pool sizing of `CORROBORATION_WORKERS`; keep it that way (the club names are read once per
   alert, before the pool).
@@ -568,12 +591,10 @@ Supported share = supported ÷ all judged claims of the run.
 
 - `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`
   — fully green.
-- Preview with summaries on a past moment, read-only on Compose, with the default model (or
-  `ALERT_SUMMARY_MODEL=openai/gpt-6-luna` if none passed) and no delivery:
-  `cd backend && env -u TWEET_SOURCE uv run python -m app.alerts preview --at <a GW14 digest time> --kind digest`
-  — expected: every card that had a summary shows one line under the player line; the command
-  writes no row (the Compose database has no `alert_summary` table yet, and preview never
-  records). Record the output's card count and line count here.
+- No CLI run against Compose beyond the read-only set build of step 12 (the owner decision
+  covers only that read): the preview with real summaries on a past alert is the owner's manual
+  scenario, as in specs 021 and 022. The real models go through the same writer and checks in
+  steps 15–16, and the preview and alert wiring are covered by the tests of steps 10–11.
 - `cd backend && uv run python -m app.alerts.evaluation summary --split test` — expected: six
   test runs on one prompt version, three judged, the pass rule's verdict printed and equal to
   `DEFAULT_ALERT_SUMMARY_MODEL`.
@@ -596,7 +617,7 @@ Supported share = supported ÷ all judged claims of the run.
 - [ ] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
 - [ ] end-to-end verification (automatic) performed, result recorded here
 - [ ] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, ADR 0012, `docs/DEVELOPMENT.md`,
-      `docs/DEPLOYMENT.md`, `docs/PROJECT.md`, `docs/EVALUATION.md` updated
+      `docs/DEPLOYMENT.md`, `docs/PROJECT.md`, `docs/EVALUATION.md`, `docs/BACKLOG.md` updated
 - [ ] spec status: `implemented`
 
 ## Owner decisions
@@ -605,7 +626,70 @@ _(appended by /pipeline:ship or a stage on escalation, one entry per line: `- YY
 
 ## Review log
 
-_(filled in by /pipeline:plan-review — one list item per finding, starting with its severity in backticks: `- `blocker` — …`, `major` or `minor`; with no finding, the one item `- `none` — no findings`)_
+Review of 2026-12-09 (plan-review, fresh context).
+
+Findings:
+
+- `major` — Design "Checks" / step 3: the `numbers` check removed the digits of "a glossary term
+  that holds digits (`11-tce`, `75%`)", which breaks AC13 — an unsupported "75%" would pass, and
+  a list derived from the glossary would also strip the facts of #8 "4–8 tygodni przerwy" and #9
+  "min. 3 tygodnie". Changed to an explicit `number_free_terms` list (`11-tce`, `11-tka`,
+  `11-stce` only) in `alert_summary_checks.toml`; percentages and every other digit are always
+  checked; step 3 gains the "75%" fail case and the "4–8 tygodni przerwy" fail case.
+- `major` — End-to-end (automatic): the agent ran `app.alerts preview` against the Compose
+  database, which is production (DECISIONS 2026-10-15); the owner decision covers only the
+  read-only build of evaluation set v1, and specs 021/022 keep the Compose preview with the
+  owner. Removed; the preview stays the owner's manual scenario 2, the wiring is covered by the
+  tests of steps 10–11 and the real models by steps 15–16.
+- `minor` — Step 6: `ALERT_SUMMARY_MODEL=` as an active empty placeholder in `.env.example`
+  would turn summaries off when the file is copied (the file's convention is "empty means the
+  default", but here empty means off). Now listed commented out with a note, and the
+  env-example test asserts it is never an active empty assignment.
+- `minor` — SPEC → Out of scope sends summary reuse to BACKLOG (P3, with a trigger), but the
+  plan said "BACKLOG: nothing to change" and BACKLOG has no such row. Step 19 now adds row #68
+  and lists `docs/BACKLOG.md`.
+- `minor` — Evaluation set builder: the player was identified "through the alert's `alert_post`
+  rows holding the anchor x_id", which is ambiguous when one post names several players (a
+  breaking alert). Now disambiguated by the card's `web_name`; no match is a counted skip.
+- `minor` — Risks: AC2's "never delayed past its cutoff" for slot alerts had no stated bound.
+  Added the worst case (two ≤ 10 s calls per player, about 160 s for a 47-player digest on 6
+  workers) against the 60-minute news slot and the evening digest.
+- `minor` — Rendering: the placeholder and keys were named `summary`, while
+  `alert_email.toml` already has a `[summary]` table and an `[html] summary` key for the header
+  counter line. Renamed to `card_summary` (`{line}` in text and WhatsApp, `{card_summary}` in
+  `[html] card`).
+
+Checked and found correct:
+
+- Coverage: AC1–AC27 each have steps and a proving test; the matrix matches the steps; AC4's
+  "Polish" is left to the judge and the report's sample lines, which is all a deterministic check
+  can do.
+- Owner decisions honoured: migration 0015 accepted up front; the Compose read limited to the
+  set build; glossary #33/#34 rejected plus "autozmiana"; the $5 cap with an escalation at $4
+  before the test runs; no new dependency (Langfuse 4.18 has `create_score(trace_id, data_type,
+  comment)` and `start_observation(trace_context=…)`, checked by signature; `with_retries`
+  already takes `attempts`).
+- Code facts the plan relies on hold: `corroborate_player` runs in the pool thread and returns
+  the `PlayerReport`; `Corroboration.trace_id` exists; `record_alert` inserts in one
+  `engine.begin()` and is called for skipped alerts with no posts; `run_breaking` renders
+  after corroboration and checks the deadline before sending; `build_chat_model` hard-codes the
+  60 s timeout; `LlmSettings`/`AlertSettings` use `env_ignore_empty=True`, so a separate
+  settings class for the empty-means-off value is needed; the text card puts the grade line
+  right after the player line, so the summary slots in between.
+- DECISIONS 2026-10-02, 2026-10-08, 2026-10-10 (pool, stop event, state as of slot time),
+  2026-10-15 (Compose is production, own evaluation entry point, results header), 2026-11-01
+  and the spec's own 2026-12-08 row: not broken.
+- Order: no forward dependencies (checks → writer → config → migration → service → render →
+  wiring → worker/CLI → evaluation); every code step writes its tests first and has an exact
+  `Automatic verification:` command; the migration has its own step and test on a container.
+- Manual section: three items, each with `Pass when:`; the Compose migration is the owner's
+  operation by the iron rules, not an implementer step.
+- Owner summary consistent with the plan (no dependency; migration 0015 accepted).
+- Language: the plan is in English, as `language: en` requires.
+
+Decision: the plan is ready — every finding was fixable in the plan, the SPEC has no gap, and
+the only migration and the Compose read are accepted in SPEC → Owner decisions; status set to
+`plan-approved`.
 
 ## Deviations
 
