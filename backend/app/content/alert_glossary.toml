@@ -1,0 +1,176 @@
+# Alert glossary of team-news terms (spec 023, approved by the owner 2026-12-08).
+# Compiled from fantasypl.pl articles read through the Wayback Machine on 2026-12-08; `source`
+# says where a term was seen, "wiedza ogólna" marks a term no fetched article showed.
+# `rejected` lists terms the summary must not use (owner: "autosub", not "autozmiana").
+
+rejected = ["out of favour", "fit", "autozmiana"]
+
+[[term]]
+term = "kontuzja / uraz"
+meaning = "an injury in general; \"drobny uraz\" for a minor one"
+source = "kontuzje-gw8, wiesci-z-szatni (EURO 2016)"
+
+[[term]]
+term = "hamstring / hammy"
+meaning = "ścięgno podkolanowe, the most common FPL injury"
+source = "Akademia słownik 2.0 (hammy), kontuzje-gw8"
+
+[[term]]
+term = "kontuzja łydki"
+meaning = "calf injury"
+source = "kontuzja-alissona-a-fpl"
+
+[[term]]
+term = "kontuzja pachwiny"
+meaning = "groin injury"
+source = "kontuzje-gw8"
+
+[[term]]
+term = "problemy z biodrem / kolanem / plecami"
+meaning = "hip, knee, back problems"
+source = "kontuzje-gw8, przewidywane-sklady-gw33 (\"Ozila bolą plecy\")"
+
+[[term]]
+term = "zapalenie ścięgna Achillesa"
+meaning = "Achilles tendinitis"
+source = "kontuzje-gw8"
+
+[[term]]
+term = "wypada (na X tygodni / do grudnia)"
+meaning = "is out for a period"
+source = "kontuzje-gw8, przewidywane-sklady-gw33"
+
+[[term]]
+term = "przerwa (4–8 tygodni przerwy)"
+meaning = "the expected absence"
+source = "kontuzja-alissona-a-fpl"
+
+[[term]]
+term = "odpocznie (min. 3 tygodnie)"
+meaning = "will be out for"
+source = "kontuzje-gw8"
+
+[[term]]
+term = "wraca do gry / wraca do składu / powrót"
+meaning = "a return to play or to the line-up"
+source = "styczen-miesiacem-powrotow, powroty"
+
+[[term]]
+term = "wrócił do treningów / lekkie treningi / trenuje na pełnym gazie"
+meaning = "back in training, light or full"
+source = "przewidywane-sklady-gw5, wiesci-z-szatni, kontuzje-gw8"
+
+[[term]]
+term = "gotowy do gry"
+meaning = "fit to play"
+source = "wiesci-z-szatni (EURO 2016)"
+
+[[term]]
+term = "zdrowy / wszyscy zdrowi"
+meaning = "fit; a clean bill of health"
+source = "przewidywane-sklady-gw5"
+
+[[term]]
+term = "pod znakiem zapytania / znak zapytania"
+meaning = "doubtful"
+source = "przewidywane-sklady-gw5, gw33"
+
+[[term]]
+term = "niepewny"
+meaning = "uncertain to play"
+source = "przewidywane-sklady-gw5"
+
+[[term]]
+term = "out"
+meaning = "will not play (anglicism)"
+source = "przewidywane-sklady-gw5 (\"Amartey out\")"
+
+[[term]]
+term = "decyzja przed meczem"
+meaning = "a late fitness decision"
+source = "wiesci-z-szatni (EURO 2016)"
+
+[[term]]
+term = "kontuzja last minute"
+meaning = "an injury just before the match"
+source = "przewidywane-sklady-gw5"
+
+[[term]]
+term = "wyniki badań / prześwietlenie / dodatkowe badania"
+meaning = "scans and test results"
+source = "ozil-z-kontuzja, kontuzje-gw8, kontuzje-i-podobne"
+
+[[term]]
+term = "wyjdzie w podstawie / w pierwszym składzie / w 11-tce / od pierwszej minuty"
+meaning = "will start"
+source = "przewidywane-sklady-gw33, gw5, powroty"
+
+[[term]]
+term = "w wyjściowym składzie / rezerwowy"
+meaning = "in the starting XI / a substitute (training line-up)"
+source = "wiesci-z-szatni (EURO 2016)"
+
+[[term]]
+term = "zacznie na ławce / ławka"
+meaning = "will start on the bench"
+source = "Akademia słownik 2.0 (bench), sturridge-kontuzja (comments)"
+
+[[term]]
+term = "rotacja / rotuje"
+meaning = "squad rotation"
+source = "przewidywane-sklady-gw33"
+
+[[term]]
+term = "przeciek (składu)"
+meaning = "a leaked line-up"
+source = "wiesci-z-szatni (EURO 2016)"
+
+[[term]]
+term = "przewidywane składy"
+meaning = "predicted line-ups"
+source = "przewidywane-sklady-gw5"
+
+[[term]]
+term = "ban / zawieszony / pauza (za kartki)"
+meaning = "a suspension"
+source = "Akademia słownik 2.0, powroty-2, mozliwe-zawieszenia-na-gw10"
+
+[[term]]
+term = "świeci się (na żółto / czerwono)"
+meaning = "carries an FPL flag"
+source = "powroty, styczen-miesiacem-powrotow, kontuzje-gw8"
+
+[[term]]
+term = "kolor pomarańczowy (75%) / kolor czerwony"
+meaning = "the FPL flag's chance of playing"
+source = "Akademia słownik 2.0"
+
+[[term]]
+term = "kontuzja reprezentacyjna / repy"
+meaning = "an injury from international duty"
+source = "przewidywane-sklady-gw5, Akademia słownik 2.0"
+
+[[term]]
+term = "wycofany z kadry"
+meaning = "withdrawn from the national squad"
+source = "kontuzje-gw8, kontuzje-i-podobne"
+
+[[term]]
+term = "wykluczony do końca sezonu"
+meaning = "out for the season"
+source = "kontuzje-i-podobne"
+
+[[term]]
+term = "konferencja prasowa / trener potwierdził"
+meaning = "the press conference; the manager confirmed"
+source = "konferencja-prasowa-gw1"
+
+[[term]]
+term = "knock / lekki uraz"
+meaning = "a minor knock"
+source = "wiedza ogólna"
+
+[[term]]
+term = "test sprawności"
+meaning = "a late fitness test"
+source = "wiedza ogólna"

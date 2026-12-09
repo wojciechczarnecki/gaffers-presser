@@ -270,13 +270,13 @@ Supported share = supported ÷ all judged claims of the run.
 
 ## Steps
 
-- [ ] 1. Alert glossary — files: `backend/app/content/alert_glossary.toml`,
+- [x] 1. Alert glossary — files: `backend/app/content/alert_glossary.toml`,
       `backend/tests/content/test_alert_glossary.py`. Write the test first: the file loads, every
       `[[term]]` has non-empty `term`, `meaning` and `source`; the terms are Appendix A's #1–#32,
       #35, #36 (34 entries, "hamstring" among them); `rejected` equals
       `["out of favour", "fit", "autozmiana"]` and no rejected term is a term. Then write the
       TOML from Appendix A (meaning in English, as in the table; source as in the table).
-      Automatic verification: `cd backend && uv run pytest -q tests/content/test_alert_glossary.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/content/test_alert_glossary.py` `iterations: 0`
 
 - [ ] 2. Shared LLM plumbing: one-attempt caller, request timeout, tracing into a given trace and
       scores — files: `backend/app/llm/structured.py`, `backend/app/llm/chat.py`,
