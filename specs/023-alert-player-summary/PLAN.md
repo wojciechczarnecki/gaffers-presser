@@ -1,0 +1,616 @@
+# PLAN 023 — LLM-written per-player alert summary
+
+## Owner summary
+
+- **Approach:** A new `app/alerts/summary/` package builds each card's input from the
+  `PlayerReport` (player, club, category, the card's posts with role, author, time and text, the
+  reversed flag's news, the alert glossary), asks the model `ALERT_SUMMARY_MODEL` for one line,
+  runs seven deterministic checks and hands the line to the renderer, which puts it under the
+  player line in the plain-text, HTML and WhatsApp parts. Slot alerts summarise in the existing
+  corroboration pool thread with one retry; breaking alerts summarise all cards in parallel
+  within 5 s with no retry. Every attempt is stored in a new `alert_summary` table in the same
+  transaction as the alert row and traced in Langfuse. An evaluation package
+  (`python -m app.alerts.evaluation`) builds set v1 read-only from the sent alerts of GW6–GW14,
+  runs the six candidates, exports the three best to the session judge and applies the pass rule;
+  the default model is set from its result (or left empty when none passes).
+- **Main risks:** rebuilding the cards of GW6–GW9 from sent e-mails whose template changed twice
+  (older category labels, no reversal lines before 2026-11-01); the category check rejecting a
+  correct line that reports the other side of a reversal; the worker failing to record alerts if
+  it runs the new code before the owner migrates the Compose database.
+- **New dependency:** no.
+- **Data migration:** yes — migration `0015` adds the table `alert_summary` (one row per summary
+  attempt); accepted in SPEC → "Owner decisions" (2026-12-08); the owner runs it on Compose.
+- **Manual scenarios for the owner:** 3 — migrate Compose before running the worker on the new
+  code, read one past alert with summaries through `preview`, and optionally review about 5
+  test-split cards for the report.
+
+## Approach
+
+Read for this plan:
+
+- `specs/023-alert-player-summary/SPEC.md` — read in full.
+- `docs/CONVENTIONS.md` — read in full.
+- `.claude/workflow.json` — read in full (`language: en`, `verify.command`, no UI scope).
+- `docs/ROADMAP.md` — searched for "summar", "alert"; read the Stage 2 item (lines 114–125)
+  that this spec ticks.
+- `docs/DECISIONS.md` — searched for "summar", "session judge", "whatsapp"; read the rows of
+  2026-10-01 (delivery), 2026-10-08 (WhatsApp text), 2026-10-09 (writer temperature),
+  2026-10-15 (evaluation results, own entry point per evaluation), 2026-12-03 and 2026-12-08
+  (this feature's row, already recorded with the SPEC).
+- `docs/EVALUATION.md` — read the session-judge rules, the presser procedure, the lessons and
+  "Other evaluations" (a new schema goes into `scripts/session_judge.sh`).
+- `docs/DEVELOPMENT.md` — read the "Alerts" section; searched for `PRESSER_MODEL`,
+  `LLM_JUDGE_MODEL`.
+- `docs/DEPLOYMENT.md` — searched for "alert", "0014", `PRESSER_MODEL`: migrations are listed
+  with their effect (checked by `tests/test_docs.py`), variables in the variable list.
+- `docs/PROJECT.md` — searched for `PRESSER_MODEL`: the swap list (line ~104) gains the new
+  setting.
+- `docs/BACKLOG.md` — searched for "summar", "alert glossary": nothing to change.
+- `docs/adr/` — listed: the next number is 0012.
+- Code read in full: `app/alerts/service.py`, `breaking.py`, `render.py`, `schemas.py`,
+  `models.py`, `store.py`, `config.py`, `cli.py`; `app/llm/chat.py`, `models.py`, `pricing.py`,
+  `settings.py`, `structured.py`, `tracing.py`, `model_settings.toml`, `prices.toml`;
+  `app/corroboration/schemas.py`, `runtime.py`, `tracing.py`, `config.py`, the span part of
+  `service.py`; `app/presser/writer.py`, `config.py`, `tracing.py`, `models.py`, `service.py`,
+  `store.py`, `evaluation/judge.py`; `app/core/eval_results.py`, `app/core/retry.py`,
+  `app/content/__init__.py`, `app/content/alert_email.toml`, `app/worker/cli.py` (setup part,
+  lines 1–340), `scripts/session_judge.sh`, `migrations/versions/0014_match_check.py`.
+- Tests read for patterns: `tests/conftest.py`, `tests/test_module_boundaries.py`,
+  `tests/test_env_example.py`, `tests/presser/test_no_polish_literals.py`,
+  `tests/db/test_migrations.py` (the presser migration test), `tests/test_docs.py` (migration and
+  roadmap checks), `tests/alerts/helpers.py`, test names of `tests/alerts/test_slots.py`,
+  `test_breaking.py`, `test_render.py`, `test_cli.py`, `tests/test_session_judge.py`.
+- Git history of `app/content/alert_email.toml` — the category labels and reversal lines of
+  every template version since 2026-10-02 (needed to rebuild GW6–GW9 cards).
+
+### Design
+
+**Package layout** (CONVENTIONS: a growing module splits into a package by subdomain):
+`app/alerts/summary/` with `config.py` (settings and model resolution), `card.py` (the step's
+input), `checks.py` (deterministic checks), `writer.py` (the LangGraph step, like
+`app/presser/writer.py`), `service.py` (attempts, retry, time limit, tracing, logs),
+`tracing.py`; the evaluation in `app/alerts/evaluation/` with its own entry point
+`python -m app.alerts.evaluation` (DECISIONS 2026-10-15: each evaluation has its own entry
+point). `alerts` gains the import edge `content` in `tests/test_module_boundaries.py` (it needs
+`load_prompt`; `presser` already has it).
+
+**The input (AC5).** `card_input(report, category_label) -> SummaryInput` takes only
+`PlayerReport.listed.player` (`web_name`, `team_name`) and `PlayerReport.corroboration`:
+the anchor post (role `anchor`), `supporting` (role `supporting`), `contradicting` without the
+reversed post (role `contradicting`, as `render._card` does), `reversed_post` (role `reversed`),
+`reversed_flag.news`. Each post: role, `original_author`, time in Warsaw as `YYYY-MM-DD HH:MM`
+(no weekday, so the model is not tempted to write one the check cannot find), text. The
+`ListedPlayer` (managers, ownership, claims) is never passed. `render_input` writes markdown
+sections `# Card`, `# Posts`, `# FPL flag`, `# Glossary` — the glossary from
+`app/content/alert_glossary.toml` (AC6).
+
+**The output.** `SummaryDraft(BaseModel)` with one field `line: str` (stripped; may be empty).
+The prompt `app/content/prompts/alert_summary.md` (`version: 1`) says: Polish, FPL language from
+the glossary, one sentence ≤ 160 characters, only what the posts say, reported speech without
+quotation marks unless quoting the original verbatim, digits only where the post has the number,
+no weekday or date not written in a post, the other side of a reversal or contradiction named by
+its source and substance without the category phrases, an empty line when the posts add nothing
+beyond the category, no Markdown or emoji.
+
+**Checks (AC11–AC17).** One pure function per check in `checks.py`, each
+`(line, context) -> bool`, run in a fixed order; `run_checks` returns the name of the first
+failed check or `None`. Names: `form`, `quotes`, `numbers`, `dates`, `names`, `category`,
+`glossary`. The context (`CheckContext`) holds the posts' texts, the flag news, the player name
+and club, the club names of the season and the event type. Polish data lives in
+`app/content/alert_summary_checks.toml`: English → Polish weekday and month stems (AC14),
+English number words one–twelve (a digit in the line passes when the post has the number as a
+word), the Polish case endings used by the name match (AC15), names always allowed (`FPL`),
+and the phrases contradicting each category (AC16). Detailed rules:
+
+- `form`: no `\n`/`\r`, ≤ 160 characters, no Markdown (`*`, `_`, `#`, backtick, `[..](..)`),
+  no emoji (Unicode `Extended_Pictographic` ranges and the variation selector).
+- `quotes`: every span in `"…"`, `„…”`, `“…”`, `«…»` appears verbatim (case-folded, stripped)
+  in a post's text; an unclosed quote fails.
+- `numbers`: every digit group (`\d+(?:[.,]\d+)?`, ranges split on `-`/`–`, `%` dropped) appears
+  as a number in a post or the flag news, or as its English word; digits inside a glossary term
+  that holds digits (`11-tce`, `75%`) are removed before the check.
+- `dates`: every Polish weekday or month stem in the line maps to an English or Polish name that
+  appears in a post or the flag news.
+- `names`: every capitalised word that is not the first of the line or of a sentence (after
+  `.`, `!`, `?`, `:`) matches a word of a post, the player's name or club, a club name of the
+  season, or an always-allowed name; the match is case-folded and allows a Polish ending on the
+  stem (the word equals the base, or the base or the base without a final vowel plus an ending
+  from the table). A word of `@handle` form is checked against the posts' authors.
+- `category`: none of the phrases listed for the card's event type (word-bounded, case-folded).
+- `glossary`: none of the glossary's `rejected` terms (word-bounded, case-folded).
+
+Club names come from the `team` table (`name`, `short_name`) of the season, read once per alert
+build (`app/alerts/summary/card.py: club_names(session, season)`); the evaluation set stores
+them in `clubs.json`.
+
+**Attempts and outcomes.** `summarise_card(runtime, input, context, attempt, trace_id)` makes one
+call and returns a `SummaryAttempt` with outcome `generated` | `empty` | `rejected` | `failed` |
+`timeout`, the first failed check, model, prompt version, tokens, cost, latency, trace ID.
+- Slot (AC7): `summarise_slot` runs inside `corroborate_player` right after corroboration, in the
+  same pool thread; on `failed` or `rejected` it makes one fresh call; `generated` or `empty`
+  ends. Skipped when the stop event is set.
+- Breaking (AC8): `summarise_breaking` submits every card to a pool (`max_workers =
+  min(len(cards), CORROBORATION_WORKERS)`), waits with `concurrent.futures.wait(timeout=limit)`
+  where `limit = min(5 s, time left to the deadline)`, turns unfinished cards into `timeout`
+  attempts (`latency_seconds` = the limit, no tokens) and shuts the pool down with
+  `wait=False, cancel_futures=True`; no retry.
+- No exception from the summary step ever leaves `summarise_*` (caught, outcome `failed`), so an
+  alert is never held back by it (AC2).
+
+**LLM plumbing (shared, minimal).** `StructuredCaller` gains a field `attempts: int =
+MAX_ATTEMPTS` passed to `with_retries` (the summary caller uses 1, so "one retry" is the
+service's own fresh call, not the caller's backoff). `build_chat_model` gains
+`timeout_milliseconds: int = _REQUEST_TIMEOUT_MILLISECONDS`; the summary model uses 10 000 ms so
+a timed-out breaking call does not keep its thread for 60 s. `GenerationTracer.generation` gains
+`trace_id: str | None = None` (Langfuse: `trace_context={"trace_id": …}`), and the tracer gains
+`score(trace_id, name, value, comment)` (Langfuse `create_score`, categorical; no-op in the null
+tracer). A tracing failure stays logged by class name and dropped, as today.
+
+**Tracing (AC19).** Slot: the generation and the score attach to the player's corroboration trace
+(`Corroboration.trace_id`), so one player stays one trace. Breaking: one span
+`breaking-alert-summary` per breaking alert opened in the alert's thread, its trace ID passed to
+the worker threads, one generation and one score per card. Score name `alert-summary-check`,
+value the outcome, comment `check=<first failed check>; player=<fpl_id>; attempt=<n>`.
+
+**Settings (AC9).** `AlertSummarySettings(BaseSettings)` in `app/alerts/summary/config.py` with
+one field `alert_summary_model: str = DEFAULT_ALERT_SUMMARY_MODEL` and
+`env_ignore_empty=False`, so an empty `ALERT_SUMMARY_MODEL=` turns summaries off instead of
+falling back to the default (`LlmSettings` ignores empty values; that is why the field is not on
+it). `resolve_summary_llm(settings, llm_settings)` returns `None` when the value is empty or
+`OPENROUTER_API_KEY` is unset; otherwise `single_model_config(..., variable=
+"ALERT_SUMMARY_MODEL")` (raises `ConfigError` without a `model_settings.toml` row) plus a
+`ConfigError` when `prices.toml` has no row. `DEFAULT_ALERT_SUMMARY_MODEL = ""` until the
+comparison (step 18) sets the winner, so nothing changes in production before the evaluation.
+
+**Rendering (AC1, AC2, AC4).** `PlayerReport` gains `summary: CardSummary | None = None`
+(`line: str | None`, `attempts: tuple[SummaryAttempt, ...]`). `Card` gains `summary: str |
+None` (the line only when the final outcome is `generated`). Templates: `[text] summary =
+"{summary}"`, `[whatsapp] summary = "{summary}"`, `[html] card_summary` (a `<div>` with a
+trailing newline) and a `{summary}` placeholder in `[html] card` placed at the start of the
+details line, the same way `{notes}` is, so an empty value renders byte-for-byte as today.
+
+**Storage (AC18).** Table `alert_summary`: `id` PK; `alert_id` FK `alert.id` not null, indexed;
+`player_season`, `player_fpl_id` (FK `player`); `attempt` int; `line` text null; `outcome` str;
+`failed_check` str null; `model` str; `prompt_version` str; `input_tokens`, `output_tokens` int
+null; `cost_usd`, `latency_seconds` float null; `trace_id` str null; `created_at` UTC. Model
+`AlertSummary` in `app/alerts/models.py`; migration `0015_alert_summary.py` adds only this table.
+`record_alert` gains `summaries: list[SummaryAttempt] = []` inserted in its existing
+`engine.begin()` block after `alert_post`, only when the alert row was inserted; `run_slot` and
+`run_breaking` pass the attempts of the reports; a skipped alert passes none.
+
+**Evaluation set (AC22)** — chosen variant: rebuild each card from the sent alert's plain-text
+part (`delivery_log.text_body`: player line with the category label, the anchor and supporting
+URLs under the sources label, the contradicting URLs, the reversal line), with the post texts read
+from `tweet` by the x_id in each URL and the player identified through the alert's `alert_post`
+rows holding the anchor x_id. Rejected: re-running corroboration at the alert's `as_of`, because
+re-extractions and judge calls since then change the cards, and the judge calls cost money. The
+category label maps to the event type through a table of every label the template has had
+(`evals/alert_summary/v1/category_labels.toml`, built from the git history of
+`alert_email.toml`); an unparsed card is skipped and counted by reason. The build opens a
+`SET TRANSACTION READ ONLY` session and selects only.
+
+**Evaluation runs (AC23–AC26)** follow the presser evaluation: `evaluate` (one run file per model
+and split under `evals/alert_summary/results/`, written through `app/core/eval_results.py` with
+`make_header`), `export-judge-inputs`, `import-judge`, `summary` (the table and the pass rule).
+One call per card (the first attempt, as production's first call); latency per call;
+cost per season = cost per card × the sent cards per gameweek of GW6–GW14 (recorded by the
+builder in `meta.json`, all cards of all sent alerts, duplicates included, because every alert
+summarises again) × 38. The check pass rate = non-empty lines passing every check ÷ (non-empty
+lines + failed calls); empty lines are reported as their own share and, after the judge, with
+the share judged "rightly empty".
+
+**Session judge (AC24).** Schema `alert_summary` in `scripts/session_judge.sh`: `{"claims":
+[{"claim", "label": "supported" | "unsupported" | "contradicted"}], "category_agrees": bool,
+"empty_right": bool | null, "inflection_errors": int}` (`empty_right` is a bool exactly when the
+line is empty, `claims` is then `[]`). The prompt `app/content/prompts/alert_summary_judge.md`
+(`version: 1`); the judge input holds the same card input (without the glossary) plus the line;
+`import-judge` validates each verdict with a pydantic model and fails on an invalid one.
+Supported share = supported ÷ all judged claims of the run.
+
+### Patterns reused
+
+- LangGraph single-node step and `StructuredCaller`: `app/presser/writer.py`,
+  `app/presser/evaluation/judge.py`.
+- Model setting with catalogue check: `app/presser/config.py: resolve_presser_llm`,
+  `app/llm/chat.py: single_model_config`.
+- Tracer subclass and factory: `app/presser/tracing.py`, `app/llm/tracing.py:
+  make_generation_tracer`.
+- Prompt loading with a version header: `app/content/__init__.py: load_prompt`.
+- Table with tokens, cost, latency, trace ID: `app/presser/models.py`; migration style:
+  `migrations/versions/0011_presser.py`, `0014_match_check.py`; migration test:
+  `tests/db/test_migrations.py: test_presser_migration_adds_only_new_table`.
+- Evaluation CLI, run files, blind export/import, summary: `app/presser/evaluation/` and
+  `app/core/eval_results.py`; session judge schema: `scripts/session_judge.sh`,
+  `tests/test_session_judge.py`.
+- Alert tests: `tests/alerts/helpers.py` (reports, citations, corroborations), the DB-backed slot
+  and breaking tests in `tests/alerts/test_slots.py` and `test_breaking.py`, the CLI preview test
+  `tests/alerts/test_cli.py: test_preview_prints_and_writes_nothing`.
+- Polish-literal guard: `tests/presser/test_no_polish_literals.py`.
+
+## AC → steps matrix
+
+| AC | Steps | Proving test |
+|----|-------|--------------|
+| AC1 | 9, 10 | `tests/alerts/test_render.py::test_summary_line_sits_under_the_player_line_in_all_three_parts`, `tests/alerts/test_summary_wiring.py::test_breaking_alert_shows_the_summary_line` |
+| AC2 | 8, 9, 10 | `tests/alerts/test_render.py::test_rejected_failed_or_empty_summary_renders_as_without_summary`, `tests/alerts/summary/test_service.py::test_an_exception_never_leaves_the_summary_step`, `tests/alerts/test_summary_wiring.py::test_failing_summaries_still_send_the_alert` |
+| AC3 | 10 | `tests/alerts/test_summary_wiring.py::test_summary_on_and_off_give_the_same_alert_but_the_line` |
+| AC4 | 3, 9 | `tests/alerts/summary/test_checks.py::test_form_*`, `tests/alerts/test_render.py::test_empty_summary_shows_no_line`; "Polish" is checked by the judge and the report's sample lines (step 19) |
+| AC5 | 5 | `tests/alerts/summary/test_card.py::test_input_holds_only_the_card_data` |
+| AC6 | 5 | `tests/alerts/summary/test_writer.py::test_prompt_has_a_version_and_the_input_holds_the_glossary`, `tests/alerts/test_no_polish_literals.py` |
+| AC7 | 8, 10 | `tests/alerts/summary/test_service.py::test_slot_retries_once_after_failed_or_rejected`, `tests/alerts/test_summary_wiring.py::test_slot_summary_runs_in_the_pool_thread_after_corroboration` |
+| AC8 | 8, 10 | `tests/alerts/summary/test_service.py::test_breaking_drops_summaries_after_the_limit_without_retry` |
+| AC9 | 6, 11, 18 | `tests/alerts/summary/test_config.py`, `tests/worker/test_cli_alert_summary.py::test_worker_stops_at_start_for_an_uncatalogued_summary_model` |
+| AC10 | 11 | `tests/alerts/test_cli.py::test_preview_shows_summaries_when_on` |
+| AC11 | 3 | `tests/alerts/summary/test_checks.py::test_form_*` |
+| AC12 | 3 | `tests/alerts/summary/test_checks.py::test_quotes_*` |
+| AC13 | 3 | `tests/alerts/summary/test_checks.py::test_numbers_*` |
+| AC14 | 3 | `tests/alerts/summary/test_checks.py::test_dates_*` |
+| AC15 | 4 | `tests/alerts/summary/test_checks.py::test_names_*` |
+| AC16 | 4 | `tests/alerts/summary/test_checks.py::test_category_*` |
+| AC17 | 4 | `tests/alerts/summary/test_checks.py::test_glossary_*` |
+| AC18 | 7, 10 | `tests/db/test_migrations.py::test_alert_summary_migration_adds_only_new_table`, `tests/alerts/test_store.py::test_summary_rows_written_with_the_alert_and_none_for_a_skipped_one` |
+| AC19 | 2, 8 | `tests/llm/test_tracing.py`, `tests/alerts/summary/test_service.py::test_every_call_is_traced_with_its_check_score` |
+| AC20 | 8 | `tests/alerts/summary/test_service.py::test_logs_name_outcome_and_check_never_the_line` |
+| AC21 | 1 | `tests/content/test_alert_glossary.py` |
+| AC22 | 12 | `tests/alerts/evaluation/test_building.py` (synthetic sent alerts; strata, dedup, splits, no manager data); the set itself in `backend/evals/alert_summary/v1/` |
+| AC23 | 13, 16 | `tests/alerts/evaluation/test_runner.py` (fake model: metrics, header); the run files in `backend/evals/alert_summary/results/` |
+| AC24 | 14, 17 | `tests/test_session_judge.py::test_alert_summary_*`, `tests/alerts/evaluation/test_judge.py` |
+| AC25 | 16, 17 | run files of the six candidates and three judged runs in `backend/evals/alert_summary/results/`; `tests/alerts/evaluation/test_summary.py::test_top_three_by_checks_and_latency` |
+| AC26 | 18 | `tests/alerts/evaluation/test_summary.py::test_pass_rule_and_cheapest_passing_model`, `tests/alerts/summary/test_config.py::test_default_model_is_the_comparison_winner` |
+| AC27 | 19 | `tests/test_docs.py::test_alert_summary_report_adr_and_docs`, `tests/test_docs.py::test_roadmap_023_ticked`, `tests/test_docs.py::test_deployment_lists_migration_0015` |
+
+## Steps
+
+- [ ] 1. Alert glossary — files: `backend/app/content/alert_glossary.toml`,
+      `backend/tests/content/test_alert_glossary.py`. Write the test first: the file loads, every
+      `[[term]]` has non-empty `term`, `meaning` and `source`; the terms are Appendix A's #1–#32,
+      #35, #36 (34 entries, "hamstring" among them); `rejected` equals
+      `["out of favour", "fit", "autozmiana"]` and no rejected term is a term. Then write the
+      TOML from Appendix A (meaning in English, as in the table; source as in the table).
+      Automatic verification: `cd backend && uv run pytest -q tests/content/test_alert_glossary.py`
+
+- [ ] 2. Shared LLM plumbing: one-attempt caller, request timeout, tracing into a given trace and
+      scores — files: `backend/app/llm/structured.py`, `backend/app/llm/chat.py`,
+      `backend/app/llm/tracing.py`, `backend/tests/llm/test_structured.py`,
+      `backend/tests/llm/test_providers.py`, `backend/tests/llm/test_tracing.py` (new),
+      `backend/tests/corroboration/fakes.py`, `backend/tests/retrieval/fakes.py` (only if their
+      fake tracers implement the protocol and need `score`/`trace_id`). Tests first:
+      `StructuredCaller(attempts=1)` calls the model once on failure (default stays 3);
+      `build_chat_model(config, timeout_milliseconds=10_000)` passes the timeout (default
+      unchanged); `LangfuseGenerationTracer.generation(trace_id="t")` calls `start_observation`
+      with `trace_context={"trace_id": "t"}` and without it when `None`; `score(...)` calls
+      `create_score(trace_id=…, name=…, value=…, data_type="CATEGORICAL", comment=…)`; a client
+      that raises in `create_score` is logged by class name and swallowed; the null tracer's
+      `score` is a no-op. Use a `MagicMock` Langfuse client.
+      Automatic verification: `cd backend && uv run pytest -q tests/llm tests/corroboration tests/retrieval tests/presser`
+
+- [ ] 3. Checks, part 1: form, quotes, numbers, dates — files:
+      `backend/app/alerts/summary/__init__.py`, `backend/app/alerts/summary/checks.py`,
+      `backend/app/content/alert_summary_checks.toml`,
+      `backend/tests/alerts/summary/__init__.py`, `backend/tests/alerts/summary/test_checks.py`.
+      Tests first, each check pass and fail cases: `test_form_*` (a line break, 161 characters,
+      exactly 160 passes, `*bold*`, a link in Markdown, an emoji); `test_quotes_*` (a verbatim
+      English quote passes ignoring case and outer spaces, a translated quote fails, an unclosed
+      quote fails, each quote style, no quotes passes); `test_numbers_*` (a number in a post, in
+      the flag news, a range "2–3" with both ends present and with one missing, "75%", a digit
+      matching "two" in the post, "w 11-tce" passes with no 11 in the posts, a number found
+      nowhere fails); `test_dates_*` ("w sobotę" passes when a post says "Saturday", fails
+      otherwise; "grudnia" with "December"; a Polish weekday in the flag news). `CheckContext`
+      and `run_checks` (first failed name or `None`) land here with the four checks in order.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py`
+
+- [ ] 4. Checks, part 2: names, category, glossary — files: `backend/app/alerts/summary/checks.py`,
+      `backend/app/content/alert_summary_checks.toml`,
+      `backend/tests/alerts/summary/test_checks.py`. Tests first: `test_names_*` (the first word
+      and a word after ". " are not checked; "Salaha" passes for "Salah" in a post; "Arteta" →
+      "Artety" passes; the player's club and another season club pass; "FPL" passes; a name in
+      no post fails; "@reporter" passes only when an author); `test_category_*` (each of the five
+      event types with one listed phrase failing, e.g. "zagra od pierwszej minuty" on `out` and
+      "nie zagra" on `confirmed_starter`, and the same phrase passing on a category it does not
+      contradict); `test_glossary_*` ("fit" fails, "profit" passes, "autozmiana" fails, case
+      ignored); `run_checks` order is `form, quotes, numbers, dates, names, category, glossary`.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py`
+
+- [ ] 5. Card input, prompt and writer step — files: `backend/app/alerts/summary/card.py`,
+      `backend/app/alerts/summary/writer.py`, `backend/app/content/prompts/alert_summary.md`,
+      `backend/tests/alerts/summary/test_card.py`, `backend/tests/alerts/summary/test_writer.py`,
+      `backend/tests/alerts/test_no_polish_literals.py` (new, the presser guard applied to
+      `app/alerts/`), `backend/tests/test_module_boundaries.py` (add `content` to `alerts`).
+      Tests first: `test_input_holds_only_the_card_data` builds a report (helpers) whose
+      `ListedPlayer` carries manager and team names and ownership, and asserts the rendered input
+      has the player, club, category label and event type, every post with its role, author,
+      Warsaw time and text, the reversed post as `reversed` and not as `contradicting`, the flag
+      news, and none of the manager names, team names or ownership; a card with no reversal has
+      no `# FPL flag` content; `club_names(session, season)` returns the season's team names
+      (DB test). `test_prompt_has_a_version_and_the_input_holds_the_glossary`;
+      the writer with a fake chat model returns the parsed `SummaryDraft` (an empty line
+      allowed). The Polish-literal guard passes for every file under `app/alerts/`.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary tests/alerts/test_no_polish_literals.py tests/test_module_boundaries.py`
+
+- [ ] 6. Summary setting and model resolution — files: `backend/app/alerts/summary/config.py`,
+      `backend/app/alerts/summary/tracing.py`, `backend/tests/alerts/summary/test_config.py`,
+      `backend/.env.example`, `backend/tests/test_env_example.py`. Tests first: the default
+      (`DEFAULT_ALERT_SUMMARY_MODEL`, `""` for now) applies when the variable is absent;
+      `ALERT_SUMMARY_MODEL=` (empty, via `monkeypatch.setenv` and via an `.env` file in
+      `tmp_path`) gives `None`; no `OPENROUTER_API_KEY` gives `None`; a model without a
+      `model_settings.toml` row and one without a `prices.toml` row raise `ConfigError` naming
+      `ALERT_SUMMARY_MODEL`; a catalogued model gives an `LlmConfig`; the summary chat model uses
+      temperature 0 and a 10 000 ms timeout. `.env.example` gets `ALERT_SUMMARY_MODEL=` and the
+      env-example test covers `AlertSummarySettings`. `tracing.py`: `make_summary_tracer`
+      (`generation_name="alert-summary"`), as in `app/presser/tracing.py`.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_config.py tests/test_env_example.py`
+
+- [ ] 7. Migration 0015 and the `alert_summary` model (data migration, own step) — files:
+      `backend/app/alerts/models.py`, `backend/migrations/versions/0015_alert_summary.py`,
+      `backend/tests/db/test_migrations.py`. Test first:
+      `test_alert_summary_migration_adds_only_new_table` (as the presser one: upgrade 0014 →
+      0015 adds `alert_summary` and leaves other tables' contents equal, downgrade removes it);
+      `test_models_match_migration` stays green. Never run against the Compose database.
+      Automatic verification: `cd backend && uv run pytest -q tests/db/test_migrations.py`
+
+- [ ] 8. Summary service: attempts, slot retry, breaking time limit, tracing, logs — files:
+      `backend/app/alerts/summary/service.py`, `backend/app/alerts/schemas.py` (`CardSummary`,
+      `SummaryAttempt`, `PlayerReport.summary = None`),
+      `backend/tests/alerts/summary/test_service.py`. Tests first, with a fake writer and a fake
+      tracer: `generated`, `empty` (no retry), `rejected` with the first failed check, `failed`
+      on an exception; `test_slot_retries_once_after_failed_or_rejected` (two calls at most,
+      attempts 1 and 2 recorded, the second's line used when it passes, no line when both fail);
+      `test_breaking_drops_summaries_after_the_limit_without_retry` (a writer blocked on an
+      `Event`, a 0.1 s limit: the slow card gets `timeout`, the fast one its line, one call each,
+      the function returns within the limit plus a margin); the limit is
+      `min(limit, deadline − now)`; `test_an_exception_never_leaves_the_summary_step` (a writer
+      and a check raising); `test_every_call_is_traced_with_its_check_score` (slot: generation
+      and score with `Corroboration.trace_id`; breaking: one span, every card's generation and
+      score carry its trace ID); `test_logs_name_outcome_and_check_never_the_line` (`caplog`: the
+      outcome and check appear, the line's text and the manager names never). A set stop event
+      makes no call.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_service.py`
+
+- [ ] 9. The line on the card — files: `backend/app/alerts/render.py`,
+      `backend/app/content/alert_email.toml`, `backend/tests/alerts/test_render.py`. Tests first:
+      `test_summary_line_sits_under_the_player_line_in_all_three_parts` (plain text: the line
+      right after the player line and before the grade line; WhatsApp text inside the `wa.me`
+      link, decoded, same position; HTML: the escaped line between the category and the details
+      `<div>`s); `test_rejected_failed_or_empty_summary_renders_as_without_summary` (title, text
+      and HTML equal to `summary=None` for outcomes `empty`, `rejected`, `failed`, `timeout`);
+      `test_empty_summary_shows_no_line`; the existing render tests unchanged and green.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/test_render.py`
+
+- [ ] 10. Wire summaries into slot and breaking alerts and store the attempts — files:
+      `backend/app/alerts/service.py`, `backend/app/alerts/breaking.py`,
+      `backend/app/alerts/store.py`, `backend/tests/alerts/test_summary_wiring.py` (new, DB
+      tests in the style of `test_slots.py`/`test_breaking.py`), `backend/tests/alerts/test_store.py`.
+      `AlertsRuntime` gains `summary: SummaryRuntime | None = None`; `corroborate_player` calls
+      `summarise_slot` for a report with an anchor and a grade whose event type has a group;
+      `run_breaking` calls `summarise_breaking` before `render_alert`; both pass the attempts to
+      `record_alert(summaries=...)`. Tests first:
+      `test_summary_on_and_off_give_the_same_alert_but_the_line` (same seeded world, a fake
+      summariser vs `None`: the same players and order, categories, grades, reversal lines,
+      sources, title and `alert_post` rows; the text with the summary lines removed equals the
+      text without summaries), `test_slot_summary_runs_in_the_pool_thread_after_corroboration`
+      (the fake records `threading.current_thread()` and the corroboration result it got),
+      `test_breaking_alert_shows_the_summary_line`, `test_failing_summaries_still_send_the_alert`
+      (a raising summariser: the alert is sent and recorded, rows with `failed`),
+      `test_summary_rows_written_with_the_alert_and_none_for_a_skipped_one` (a sent slot alert
+      writes one row per attempt with the alert's ID; a skipped news slot and a duplicate key
+      write none). All of `tests/alerts` stays green.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts`
+
+- [ ] 11. Worker and `preview` wiring — files: `backend/app/worker/cli.py`,
+      `backend/app/alerts/cli.py`, `backend/tests/worker/test_cli_alert_summary.py` (new),
+      `backend/tests/alerts/test_cli.py`. The worker resolves the summary model when alerts are
+      enabled (a `ConfigError` stops it at start with the message naming
+      `ALERT_SUMMARY_MODEL`), builds the caller with `attempts=1` and the stop event, the tracer,
+      and passes `SummaryRuntime` into `AlertsRuntime`; `preview` builds the same from settings
+      (`AlertsCliDeps.make_summary`, tests inject a fake) and prints the summaries in the text it
+      already prints. Tests first:
+      `test_worker_stops_at_start_for_an_uncatalogued_summary_model` (exit code 1, the message),
+      `test_worker_runs_with_summaries_off_when_the_value_is_empty`,
+      `test_preview_shows_summaries_when_on` (a fake summariser: the line in the printed text; no
+      row written, as `test_preview_prints_and_writes_nothing` checks).
+      Automatic verification: `cd backend && uv run pytest -q tests/worker tests/alerts/test_cli.py`
+
+- [ ] 12. Evaluation set v1: builder and the built set — files:
+      `backend/app/alerts/evaluation/__init__.py`, `__main__.py`, `cli.py`, `cases.py`,
+      `building.py`, `backend/evals/alert_summary/v1/category_labels.toml`,
+      `backend/tests/alerts/evaluation/__init__.py`,
+      `backend/tests/alerts/evaluation/test_building.py`, then the built
+      `backend/evals/alert_summary/v1/cases.jsonl`, `clubs.json`, `meta.json`. Case: `id`,
+      `split` (`dev` GW6–GW9, `test` GW10–GW14), `gameweek`, `event_type`, the AC5 input fields
+      (player name, club, posts with role/author/time/text, flag news), `strata` (reversal,
+      contradiction, flag). Tests first, on synthetic sent alerts in the test container (a
+      `delivery_log` text body in the current template and one in each older layout from the git
+      history: the pre-2026-10-07, 2026-10-07 and 2026-10-31 category labels, with and without
+      reversal lines): the cards are parsed with roles; the player comes from `alert_post`; the
+      same player with the same anchor in two alerts gives one case; the selection is
+      stratified by category and by reversal/contradiction/flag with a fixed seed and the split
+      sizes (about 15 dev, about 30 test); an unparsed card is skipped and counted; no manager
+      or league name from the seeded league appears in the written cases; the build session is
+      read-only (`SET TRANSACTION READ ONLY` — an insert in it fails). Then build the set
+      read-only from the Compose database (owner decision) with
+      `uv run python -m app.alerts.evaluation build-set --gameweeks 6-14`, read the printed
+      composition and skip counts, and grep the written files for the league's manager names
+      (read from the Compose database, never printed into the repository).
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/evaluation/test_building.py && uv run python -m app.alerts.evaluation check-set`
+      (`check-set` loads the set and prints the composition; it fails on a split below 12 dev
+      or 25 test cases or a category with no case in the test split)
+
+- [ ] 13. Evaluation runner and metrics — files: `backend/app/alerts/evaluation/runner.py`,
+      `backend/app/alerts/evaluation/cli.py`, `backend/tests/alerts/evaluation/test_runner.py`.
+      `evaluate --split dev|test --model M [--output] [--force]` writes one run file through
+      `eval_results` (`make_header` with set version `v1`, model, prompt version, reasoning
+      effort; `check_new_result` guard) holding per card the line, outcome, failed check,
+      tokens, cost, latency, and the totals: check pass rate, failures per check, empty share,
+      p50/p95 latency, cost per card and per season. Tests first with a fake writer: the totals
+      for a hand-made set of outcomes (pass-rate denominator = non-empty lines + failed calls),
+      the header fields, the overwrite guard, the per-season cost from `meta.json`.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/evaluation/test_runner.py`
+
+- [ ] 14. Session-judge schema, judge prompt, export and import — files:
+      `scripts/session_judge.sh`, `backend/tests/test_session_judge.py`,
+      `backend/app/content/prompts/alert_summary_judge.md`,
+      `backend/app/alerts/evaluation/judge.py`, `backend/app/alerts/evaluation/cli.py`,
+      `backend/tests/alerts/evaluation/test_judge.py`. Tests first:
+      `test_alert_summary_writes_a_valid_verdict`, `test_alert_summary_rejects_an_invalid_verdict`
+      (unknown label, `empty_right` missing for an empty line or set for a non-empty one,
+      non-integer `inflection_errors`), `test_alert_summary_sends_the_reply_format`;
+      `export-judge-inputs --run R --out DIR/inputs` writes `judge-prompt.md` and one
+      `<case>.md` per card (the card input and the line, no model name);
+      `import-judge --run R --verdicts DIR --judge-model "..."` validates every verdict
+      (pydantic), refuses an invalid or missing one, and adds the supported share,
+      contradicted count, category agreement, rightly-empty share and inflection errors to the
+      run's totals, recording `judge_model` and `judge_prompt_version`.
+      Automatic verification: `cd backend && uv run pytest -q tests/test_session_judge.py tests/alerts/evaluation/test_judge.py`
+
+- [ ] 15. Prompt iterations on the dev split (paid, within the $5 cap) — files:
+      `backend/app/content/prompts/alert_summary.md` (version bumps),
+      `backend/evals/alert_summary/results/dev-*.json`. Run
+      `uv run python -m app.alerts.evaluation evaluate --split dev --model openai/gpt-6-luna`
+      and the same with `google/gemini-3.1-flash-lite`; read every rejected line and its check;
+      change the prompt (never the checks to fit a model's slips; a check that rejects a correct
+      line is a deviation to record) and rerun with `--force`; at most 4 iterations. Keep a
+      running total of the reported cost; stop and escalate before the cumulative OpenRouter
+      spend of this spec would pass $4 (leaving room for the test runs).
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts && uv run python -m app.alerts.evaluation summary --split dev`
+      (prints each dev run's check pass rate and cost; the last prompt version is recorded in
+      the run headers)
+
+- [ ] 16. Test-split runs of the six candidates — files:
+      `backend/evals/alert_summary/results/test-*.json`. One `evaluate --split test --model M`
+      for each of `openai/gpt-6-sol`, `openai/gpt-6-luna`, `google/gemini-3.8-flash`,
+      `google/gemini-3.1-flash-lite`, `anthropic/claude-haiku-5.5`,
+      `deepseek/deepseek-v4.1-flash`, all on the final prompt version. Check the summed cost
+      of steps 15–16 stays ≤ $5.
+      Automatic verification: `cd backend && uv run python -m app.alerts.evaluation summary --split test`
+      (lists six runs with one prompt version, their pass rates, p95 latencies and costs, and
+      the three chosen for the judge: best check pass rate, ties by p95 latency)
+
+- [ ] 17. Session judge on the three best runs — files:
+      `backend/evals/alert_summary/results/test-*.json` (verdicts imported). Blind export of the
+      three runs to `$SCRATCH/judge/A|B|C/inputs` (mapping kept outside), judge 3 inputs first
+      with `../scripts/session_judge.sh $SCRATCH/judge/A 3 opus alert_summary`, read the
+      tokens it prints, estimate the ~90 calls, then run the rest (spread across limit windows
+      if the estimate is near the session limit); rerun to retry invalid verdicts; import each
+      with `--judge-model "claude-opus-5-5 (Claude Code session)"`.
+      Automatic verification: `cd backend && uv run python -m app.alerts.evaluation summary --split test`
+      (the three judged runs show supported share, category agreement and rightly-empty share
+      with no missing verdict)
+
+- [ ] 18. Pass rule and the default model — files: `backend/app/alerts/evaluation/summary.py`,
+      `backend/tests/alerts/evaluation/test_summary.py`, `backend/app/alerts/summary/config.py`,
+      `backend/tests/alerts/summary/test_config.py`. Tests first:
+      `test_top_three_by_checks_and_latency`, `test_pass_rule_and_cheapest_passing_model` (checks
+      ≥ 0.95, supported ≥ 0.95, p95 ≤ 4.0 s, boundaries included; the cheapest passing by cost
+      per card; none passing gives `None`); then set `DEFAULT_ALERT_SUMMARY_MODEL` to the
+      winner `summary` prints, or keep `""` when none passes, and make
+      `test_default_model_is_the_comparison_winner` assert that value.
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts && uv run python -m app.alerts.evaluation summary --split test`
+
+- [ ] 19. Report, ADR 0012 and documents — files:
+      `docs/reports/alert-summary-eval-v1.md`, `docs/adr/0012-alert-summary-model.md`,
+      `docs/adr/README.md`, `docs/DECISIONS.md`, `docs/DEVELOPMENT.md`, `docs/DEPLOYMENT.md`,
+      `docs/PROJECT.md`, `docs/EVALUATION.md`, `docs/ROADMAP.md`, `backend/tests/test_docs.py`.
+      Report: the per-model table (pass rate, failures per check, empty share, p50/p95, cost per
+      card and season, supported share, category agreement, rightly-empty share, inflection
+      errors), the set's composition and skip counts, the judge and its vendor overlap with
+      `anthropic/claude-haiku-5.5`, judge token use, 5–8 sample lines with their cards, the
+      OpenRouter spend, and "owner review: not done" unless the owner did it. ADR 0012: the
+      six candidates, the pass rule, the winner (or "none passed, shipped off"). DECISIONS: a row
+      for the default model and ADR 0012. DEVELOPMENT: the summary in "Alerts"
+      (`ALERT_SUMMARY_MODEL`, empty turns it off) and the evaluation commands. DEPLOYMENT: the
+      variable and migration `0015` (`alert_summary`, new table only, run before starting the
+      worker on this version). PROJECT: `ALERT_SUMMARY_MODEL` in the swap list. EVALUATION: "The
+      alert summary procedure" and the new schema in "Other evaluations". ROADMAP: tick the
+      Stage 2 item with the report link. Tests first in `test_docs.py`:
+      `test_alert_summary_report_adr_and_docs` (report sections, ADR names the default,
+      DECISIONS/PROJECT/DEVELOPMENT name `ALERT_SUMMARY_MODEL`),
+      `test_deployment_lists_migration_0015` (`0015`, `alert_summary`), `test_roadmap_023_ticked`.
+      Automatic verification: `cd backend && uv run pytest -q tests/test_docs.py tests/test_readme.py`
+
+## Risks and traps
+
+- **Compose database is production.** Building the set reads it read-only (owner decision); the
+  migration 0015 runs only in test containers. A worker running this code against an unmigrated
+  Compose database would fail in `record_alert` after the e-mail is sent; DEPLOYMENT must say to
+  migrate first, and the owner's first manual scenario checks it.
+- **Older sent alerts.** GW6–GW9 alerts used other category labels (`Wypada ze składu`,
+  `🟠 Pod znakiem zapytania`, `✅ Wraca do gry`, …) and had no reversal lines before
+  2026-11-01; the label table must cover every version in git history and the builder must
+  count, not guess, what it cannot parse. If too few dev cards survive (< 12), escalate before
+  changing the split.
+- **Category check vs the other side of a reversal.** A correct line saying what the earlier
+  post claimed may contain a phrase contradicting the card's category. The prompt asks for the
+  other side without those phrases; if dev runs show the check rejecting correct lines, record a
+  deviation and narrow the phrase list, never drop the check.
+- **Empty values in settings.** `LlmSettings` uses `env_ignore_empty=True`; the summary setting
+  must not, or `ALERT_SUMMARY_MODEL=` falls back to the default instead of turning summaries off.
+- **Breaking threads after the limit.** A timed-out call keeps running until its 10 s request
+  timeout; its result is dropped and it writes nothing to the database (rows are written by the
+  alert's thread). Its Langfuse generation may arrive after the score; that is fine.
+- **Database pool.** The summary step makes no database call, so it does not count against the
+  pool sizing of `CORROBORATION_WORKERS`; keep it that way (the club names are read once per
+  alert, before the pool).
+- **Byte-identical rendering when there is no line.** The `{summary}` placeholders must sit where
+  an empty value leaves the output unchanged; the existing render tests and the
+  with/without-summary comparison guard it.
+- **Polish literals.** Every Polish string (prompt, phrases, stems, endings, template lines) lives
+  in `app/content/`; the new `tests/alerts/test_no_polish_literals.py` catches a slip. The
+  category label table of the evaluation set is evaluation data in `evals/`, not code.
+- **Paid runs and the session judge.** OpenRouter spend ≤ $5 in total (owner decision); the
+  session judge runs `claude -p` through `scripts/session_judge.sh`; if the tool call is refused
+  by a permission rule, escalate with kind `permission` instead of switching to subagents.
+- **Privacy.** Logs and stored evaluation files never carry the line's text in logs, manager or
+  league names; `PlayerReport.listed` is never passed to the summary input.
+
+## End-to-end verification
+
+### Automatic (performed by /pipeline:implement)
+
+- `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`
+  — fully green.
+- Preview with summaries on a past moment, read-only on Compose, with the default model (or
+  `ALERT_SUMMARY_MODEL=openai/gpt-6-luna` if none passed) and no delivery:
+  `cd backend && env -u TWEET_SOURCE uv run python -m app.alerts preview --at <a GW14 digest time> --kind digest`
+  — expected: every card that had a summary shows one line under the player line; the command
+  writes no row (the Compose database has no `alert_summary` table yet, and preview never
+  records). Record the output's card count and line count here.
+- `cd backend && uv run python -m app.alerts.evaluation summary --split test` — expected: six
+  test runs on one prompt version, three judged, the pass rule's verdict printed and equal to
+  `DEFAULT_ALERT_SUMMARY_MODEL`.
+
+### Manual (performed by the owner)
+
+- Migrate the Compose database before running the worker on this version.
+  Pass when: `cd backend && uv run alembic current` prints `0015 (head)` and
+  `docker compose exec db psql -U presser -d presser -c '\d alert_summary'` lists the table.
+- Read one past alert with summaries.
+  Pass when: `uv run python -m app.alerts preview --at <a recent digest time> --kind digest`
+  shows Polish one-line summaries under the player lines that say what the linked posts say.
+- Optional: review about 5 test-split cards for the report.
+  Pass when: `docs/reports/alert-summary-eval-v1.md` says "owner review: done" with the cards
+  reviewed and the owner's verdicts, or "not done".
+
+## Definition of Done
+
+- [ ] all steps ticked
+- [ ] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
+- [ ] end-to-end verification (automatic) performed, result recorded here
+- [ ] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, ADR 0012, `docs/DEVELOPMENT.md`,
+      `docs/DEPLOYMENT.md`, `docs/PROJECT.md`, `docs/EVALUATION.md` updated
+- [ ] spec status: `implemented`
+
+## Owner decisions
+
+_(appended by /pipeline:ship or a stage on escalation, one entry per line: `- YYYY-MM-DD — <stage> — `<kind>` — <question> — <decision>`, with the kind `decision`, `permission` or `tooling`; a final-review gate entry has the kind `gate` and ends with `accepted`: F1, F2; `rejected`: F3, `none` for an empty list)_
+
+## Review log
+
+_(filled in by /pipeline:plan-review — one list item per finding, starting with its severity in backticks: `- `blocker` — …`, `major` or `minor`; with no finding, the one item `- `none` — no findings`)_
+
+## Deviations
+
+_(filled in by /pipeline:implement — one entry per deviation, with its rationale: `- `minor` — …` or `- `major` — …`)_
+
+## Final review
+
+_(filled in by /pipeline:final-review — one line per finding: `- **F<n>** `<blocker|worth-fixing|nit>` — …`)_
