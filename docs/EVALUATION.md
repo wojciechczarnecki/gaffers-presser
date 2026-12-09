@@ -355,7 +355,40 @@ uv run python -m app.corroboration.evaluation evaluate --split test --model MODE
 - **Paid runs only for the models under test.** The judge counts against the Claude subscription;
   the build, the dev runs and the six test runs cost about 0.86 USD in spec 019 (cap 5 USD).
 
+## The alert summary procedure
+
+The alert summary's set v1 (spec 023; ADR 0012) has no manual labelling: the deterministic checks
+reject a line, and the session judge splits each line that would be shown into claims and labels
+them against the card. Commands run from `backend/` as `python -m app.alerts.evaluation <command>`;
+the set lives in `evals/alert_summary/v1` (`cases.jsonl`, `clubs.json`, `meta.json`, the label and
+layout tables the builder parses with). The unit of a call is **one card**, rendered by the
+production `render_input`.
+
+1. `build-set --gameweeks 6-14` builds the cases read-only from the sent alerts in the database
+   (a read-only transaction; the owner's decision covers the read). `check-set` prints the
+   composition and fails on a split below 12 dev or 25 test cards or a category with no test case.
+2. `evaluate --split dev --model M` iterates on the prompt (at most four rounds, `--force`
+   overwrites); `evaluate --split test --model M` runs each candidate once on the final prompt.
+   Every run file has the header of `app/core/eval_results.py`, the lines, the outcomes (`generated`,
+   `empty`, `rejected`, `failed`), the check pass rate, the failures per check, the empty share,
+   p50 and p95 latency and the cost per card and per season.
+3. `summary --split test` lists the runs and names the three to judge: the best check pass rate,
+   ties by p95. `export-judge-inputs --run R --out DIR/X/inputs` writes the judge prompt and one
+   input per judged line (the card and the line, no model name) into blind directories A, B, C;
+   `scripts/session_judge.sh DIR/X 6 opus alert_summary` judges them (about 2.4 thousand tokens a
+   call; ~90 calls); `import-judge --run R --verdicts DIR/X/verdicts --judge-model "..."` validates
+   every verdict and adds the supported share, contradicted claims, category agreement, rightly empty
+   share and inflection errors.
+4. The pass rule (`summary` prints the verdict): checks at least 0.95, supported at least 0.95, p95
+   at most 4 s; the cheapest passing model is the default, and when none passes the step ships off.
+
+The checks are data in `app/content/alert_summary_checks.toml`; widening one for a line it
+rejected wrongly is recorded in the report, and the checks are never loosened to fit a model's slips.
+
 ## Other evaluations
 
 `scripts/session_judge.sh` takes the verdict schema as its fourth argument (`presser`, the default,
-`retrieval`, `extraction` or `corroboration`), so another evaluation adds a schema there instead of a script.
+`retrieval`, `extraction`, `corroboration` or `alert_summary`), so another evaluation adds a schema there instead of a script.
+The `alert_summary` schema is `{"claims": [{"claim", "label": "supported" | "unsupported" |
+"contradicted"}], "category_agrees": bool, "empty_right": bool | null, "inflection_errors": int}`
+(`empty_right` is a boolean exactly when the line is empty and `claims` is then `[]`).

@@ -547,3 +547,42 @@ def test_project_fr_2_2_names_the_reversal_definition():
     text = (ROOT / "docs" / "PROJECT.md").read_text(encoding="utf-8")
     fr = text.split("FR-2.2", 1)[1].split("FR-2.3", 1)[0]
     assert "newest older" in fr and "FPL flag" in fr
+
+
+def test_alert_summary_report_adr_and_docs():
+    report = (ROOT / "docs" / "reports" / "alert-summary-eval-v1.md").read_text(encoding="utf-8")
+    for heading in ("## Summary", "## The set", "## Results", "## The judge", "## Spend"):
+        assert heading in report, heading
+    assert "Owner review: not done" in report
+    assert "claude-opus-5-5 (Claude Code session)" in report and "Vendor overlap" in report
+    adr = (ROOT / "docs" / "adr" / "0012-alert-summary-model.md").read_text(encoding="utf-8")
+    assert "openai/gpt-6-sol" in adr and "ALERT_SUMMARY_MODEL" in adr
+    assert "0012-alert-summary-model.md" in (ROOT / "docs" / "adr" / "README.md").read_text(
+        encoding="utf-8"
+    )
+    for name in ("DECISIONS.md", "PROJECT.md", "DEVELOPMENT.md", "DEPLOYMENT.md"):
+        assert "ALERT_SUMMARY_MODEL" in (ROOT / "docs" / name).read_text(encoding="utf-8"), name
+    evaluation = (ROOT / "docs" / "EVALUATION.md").read_text(encoding="utf-8")
+    assert "The alert summary procedure" in evaluation and "alert_summary" in evaluation
+    from app.alerts.summary.config import DEFAULT_ALERT_SUMMARY_MODEL
+
+    assert DEFAULT_ALERT_SUMMARY_MODEL in adr and DEFAULT_ALERT_SUMMARY_MODEL in report
+
+
+def test_deployment_lists_migration_0015():
+    text = (ROOT / "docs" / "DEPLOYMENT.md").read_text(encoding="utf-8")
+    for needle in ("0015", "alert_summary", "before the worker starts"):
+        assert needle in text, needle
+
+
+def test_roadmap_023_ticked():
+    roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+    items = ["- [" + block for block in re.split(r"(?m)^- \[", roadmap)[1:]]
+    (done,) = [i for i in items if "023-alert-player-summary/SPEC.md" in i]
+    assert done.startswith("- [x]")
+    assert "alert-summary-eval-v1.md" in done and "#68" in done
+
+
+def test_backlog_68_is_the_summary_reuse_item():
+    (row,) = [r for r in _rows() if r.startswith("| 68 |")]
+    assert " P3 " in row and "stored summary" in row and "slot alerts run late" in row

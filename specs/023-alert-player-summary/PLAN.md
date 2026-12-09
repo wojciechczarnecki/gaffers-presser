@@ -520,7 +520,7 @@ Supported share = supported ÷ all judged claims of the run.
       `test_default_model_is_the_comparison_winner` assert that value.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts && uv run python -m app.alerts.evaluation summary --split test` `iterations: 0`
 
-- [ ] 19. Report, ADR 0012 and documents — files:
+- [x] 19. Report, ADR 0012 and documents — files:
       `docs/reports/alert-summary-eval-v1.md`, `docs/adr/0012-alert-summary-model.md`,
       `docs/adr/README.md`, `docs/DECISIONS.md`, `docs/DEVELOPMENT.md`, `docs/DEPLOYMENT.md`,
       `docs/PROJECT.md`, `docs/EVALUATION.md`, `docs/ROADMAP.md`, `docs/BACKLOG.md`,
@@ -543,7 +543,7 @@ Supported share = supported ÷ all judged claims of the run.
       `test_alert_summary_report_adr_and_docs` (report sections, ADR names the default,
       DECISIONS/PROJECT/DEVELOPMENT name `ALERT_SUMMARY_MODEL`),
       `test_deployment_lists_migration_0015` (`0015`, `alert_summary`), `test_roadmap_023_ticked`.
-      Automatic verification: `cd backend && uv run pytest -q tests/test_docs.py tests/test_readme.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/test_docs.py tests/test_readme.py` `iterations: 0`
 
 ## Risks and traps
 

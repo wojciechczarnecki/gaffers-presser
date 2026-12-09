@@ -111,7 +111,7 @@ and each LLM step that produces data has an evaluation set with recorded results
       engineering process (specs, ADRs, evaluation, tracing), a sample presser on made-up
       data, the commands moved to a development guide ([DEVELOPMENT](DEVELOPMENT.md))
       (fast path, no spec)
-- [ ] LLM-written per-player alert summary in Polish FPL language: one line saying what the
+- [x] LLM-written per-player alert summary in Polish FPL language: one line saying what the
       posts report (the injury, the manager's words, the expected return), so the alert and its
       WhatsApp text read without opening the links. It only summarises the posts and facts
       already behind the alert and neither chooses what or when to send nor changes grades. An
@@ -122,7 +122,9 @@ and each LLM step that produces data has an evaluation set with recorded results
       card's category; no rejected term) and the session judge splitting each summary into
       claims checked against the posts, on real alerts of past gameweeks; the owner's check of
       about 5 cards is optional and the report says whether it was done
-      (spec: [023](../specs/023-alert-player-summary/SPEC.md))
+      (spec: [023](../specs/023-alert-player-summary/SPEC.md);
+      [report](reports/alert-summary-eval-v1.md), [ADR 0012](adr/0012-alert-summary-model.md);
+      the summary reuse is BACKLOG #68)
 
 ## Stage 3 — League presser
 
