@@ -720,3 +720,66 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 ## Final review
 
 _(filled in by /pipeline:final-review — one line per finding: `- **F<n>** `<blocker|worth-fixing|nit>` — …`)_
+
+Final review of 2026-12-09 (report mode; three independent perspectives — SPEC/PLAN compliance,
+quality, tests — run as separate subagents, merged and checked in the code by the reviewer).
+Verification: ruff clean; the feature's tests green on test containers; the committed run files
+reproduce under the committed checks (0 mismatches); 24 of 29 mutations made a test fail.
+
+### AC → evidence
+
+| AC | Evidence | Status |
+|---|---|---|
+| AC1 | `render.py`, `alert_email.toml`; `test_render.py::test_summary_line_sits_under_the_player_line_in_all_three_parts`, `test_summary_wiring.py::test_breaking_alert_shows_the_summary_line` | ok |
+| AC2 | `test_render.py::test_rejected_failed_or_empty_summary_renders_as_without_summary`, `test_service.py::test_an_exception_never_leaves_the_summary_step`, `test_summary_wiring.py::test_failing_summaries_still_send_the_alert` | ok |
+| AC3 | `test_summary_wiring.py::test_summary_on_and_off_give_the_same_alert_but_the_line` | ok |
+| AC4 | `checks.py: check_form`, `test_checks.py::test_form_*`, `test_render.py::test_empty_summary_shows_no_line`; "Polish" left to the judge | ok |
+| AC5 | `card.py`; `test_card.py::test_input_holds_only_the_card_data` | ok |
+| AC6 | `prompts/alert_summary.md` (version 3); `test_writer.py`, `test_no_polish_literals.py` | ok |
+| AC7 | `summarise_slot` in `corroborate_player`; `test_service.py::test_slot_retries_once_after_failed_or_rejected` | weak — F9 |
+| AC8 | `_summarise_breaking`; `test_service.py::test_breaking_drops_summaries_after_the_limit_without_retry` | weak — F9, F10 |
+| AC9 | `summary/config.py`; `test_config.py`, `tests/worker/test_cli_alert_summary.py` | ok |
+| AC10 | `alerts/cli.py`; `test_cli.py::test_preview_shows_summaries_when_on` | ok |
+| AC11 | `test_checks.py::test_form_*` | ok |
+| AC12 | `test_checks.py::test_quotes_*` | weak — F4 |
+| AC13 | `test_checks.py::test_numbers_*` | weak — F5 |
+| AC14 | `test_checks.py::test_dates_*` | ok |
+| AC15 | `test_checks.py::test_names_*` | weak — F6, F7 |
+| AC16 | `test_checks.py::test_category_*` | weak — F2 |
+| AC17 | `test_checks.py::test_glossary_*` | ok |
+| AC18 | migration 0015; `test_migrations.py::test_alert_summary_migration_adds_only_new_table`, `test_store.py::test_summary_rows_written_with_the_alert_and_none_for_a_skipped_one` | ok |
+| AC19 | `llm/tracing.py`; `tests/llm/test_tracing.py`, `test_service.py::test_every_call_is_traced_with_its_check_score` | weak — F10, F11, F14 |
+| AC20 | `test_service.py::test_logs_name_outcome_and_check_never_the_line` | ok |
+| AC21 | `alert_glossary.toml`; `tests/content/test_alert_glossary.py` | ok |
+| AC22 | `evaluation/building.py` (read-only session); `test_building.py`; set v1 15 dev / 30 test | ok |
+| AC23 | `evaluation/runner.py`; `test_runner.py`; run files with headers | ok |
+| AC24 | `scripts/session_judge.sh`, `prompts/alert_summary_judge.md`; `test_session_judge.py::test_alert_summary_*`, `test_judge.py` | ok |
+| AC25 | six test-split run files on `alert_summary@3`, three judged; about $0.5 spent | ok |
+| AC26 | `evaluation/summary.py: passes, choose`; `test_summary.py`, `test_config.py::test_default_model_is_the_comparison_winner` | weak — F1 |
+| AC27 | report, ADR 0012, DECISIONS, DEVELOPMENT, DEPLOYMENT, PROJECT, EVALUATION, ROADMAP, BACKLOG #68; `test_docs.py` | ok |
+
+### Findings
+
+- **F1** `blocker` — specs/023-alert-player-summary/PLAN.md:717, docs/adr/0012-alert-summary-model.md:52 — on the first test-split round, with the checks fixed on the dev split, `openai/gpt-6-sol` scored 0.862 on the checks and fails AC26; the checks were then widened after reading the test-split rejections, all six runs were overwritten with `--force`, and the winner flipped to "passes", while AC26 says that when no model passes the step ships off and the owner decides; recorded only as a `minor` deviation (`deviations_major: 0`) — reclassify the step 16 deviation as `major`, put the first round's per-model numbers in the report, and record the owner's decision (accept the widened checks and the default `openai/gpt-6-sol`, or ship with summaries off) in `## Owner decisions`.
+- **F2** `worth-fixing` — backend/app/alerts/summary/checks.py:86 — `_words` matches a phrase only with single ASCII spaces, so "Saka gotowy do gry" (a non-breaking space) or a double space on an `out` card passes the category check (probe confirmed) — normalise all whitespace (NBSP included) in the line before matching, or join the phrase words with `\s+`; add a test.
+- **F3** `worth-fixing` — backend/app/content/alert_summary_checks.toml:68 — the category phrases also match inside a negation: "Saka nie będzie gotowy do gry" on an `out` card is rejected at `category` (probe confirmed), as are "nie wraca do składu" and "nie jest wykluczony"; correct lines cost a retry and are dropped — skip a match of a positive phrase preceded by "nie " (from the content file), with tests.
+- **F4** `worth-fixing` — backend/app/alerts/summary/checks.py:51 — single and Polish inner quotation marks (‘…’, ‚…’, ‹…›) are neither patterns nor marks, so "Arteta: ‘Saka nie zagra przez miesiąc’." passes the quotes check with a translated quote (AC12; probe confirmed) — add them to `_QUOTE_PATTERNS` and `_QUOTE_MARKS`, reject an empty quoted span, with tests.
+- **F5** `worth-fixing` — backend/app/alerts/summary/checks.py:91 — only digit groups are checked, while AC13 says every number in the line: "Saka wypada na trzy miesiące" passes when the post says "2-3 weeks" (probe confirmed) — add a Polish number-word table (one to twelve with inflected forms) to `alert_summary_checks.toml` and require the number as a digit or English word in the source.
+- **F6** `worth-fixing` — backend/app/alerts/summary/checks.py:121 — `:` counts as a sentence end, so the capitalised word after it is never checked: "Arteta: Rice też wypada." passes on a Saka card with no post naming Rice (probe confirmed); AC15 exempts only the first word of the line or of a sentence — drop `:` from `_SENTENCE_END` and reverse `test_names_a_word_after_a_colon_counts_as_a_sentence_start`.
+- **F7** `worth-fixing` — backend/app/content/alert_summary_checks.toml:8 — the widenings of steps 15–16 always allow nation names and `club_words` of clubs outside the season, beyond AC15's sources (a post, the player, the club, a Premier League club of the season): "Saka wycofany z kadry, Brazylia go nie powoła." passes with no post naming Brazil — map nations English → Polish in the content file and accept one only when a post names it; derive full club words from the season's `team` rows.
+- **F8** `worth-fixing` — backend/app/alerts/summary/checks.py:151 — correct Polish forms of names are rejected: "Kane'a" (apostrophe genitive; probe confirmed), "Sace" (Saka), "Artecie" (Arteta); the prompt asks for declined names, so these cost a retry and drop correct lines — strip a trailing `['’]\w+` ending before matching and add the common stem alternations (k→c, t→ci, r→rz, d→dzi, g→dz) to the content file, with tests.
+- **F9** `worth-fixing` — backend/tests/worker/test_cli_alert_summary.py:36 — nothing asserts the one-attempt caller: removing `caller.attempts = 1` in `app/alerts/summary/runtime.py` keeps tests/alerts and tests/worker green (reviewer re-ran it), while in production each attempt would become up to 3 backoff calls and a breaking call could retry past 5 s (AC7, AC8) — assert `caller.attempts == 1` and `caller.stop_event is stop_event` on the built runtime.
+- **F10** `worth-fixing` — backend/tests/alerts/summary/test_service.py:83 — `abandoned.set()` (`service.py:219`) is untested: without it a timed-out breaking card that finishes later sends a second generation and score after its `timeout` score, so Langfuse records the wrong outcome (AC19) — release the blocked writer after the call, wait, and assert exactly one score, `timeout`, for that card.
+- **F11** `worth-fixing` — backend/tests/alerts/test_summary_wiring.py:84 — passing `None` instead of `result.trace_id` in `corroborate_player` (`app/alerts/service.py:157`) keeps the wiring tests green, so slot summaries could leave the player's trace (AC19) unnoticed — assert each stored row's `trace_id` equals the player's corroboration trace ID.
+- **F12** `worth-fixing` — backend/tests/alerts/test_summary_wiring.py:84 — dropping `clubs=club_names(...)` in `build_slot_alert` (`app/alerts/service.py:198`) or in `run_breaking` keeps the tests green, while in production the names check would then reject every line naming another club — make one wiring line name a seeded non-player club and assert it is `generated`, for slot and breaking.
+- **F13** `nit` — backend/app/alerts/summary/service.py:204 — when the time to the deadline is ≤ 0 the limit is 0 but every card is still submitted, so paid calls run in abandoned threads and the alert is dropped at the deadline anyway — return the reports unchanged when `limit <= 0`.
+- **F14** `nit` — backend/app/alerts/loop.py:85 — the worker loop flushes only the corroboration tracer, not `runtime.summary.tracer`, so summary generations and scores can be lost at shutdown (`preview` flushes both) — flush the summary tracer in the same `finally`.
+- **F15** `nit` — backend/app/content/alert_summary_checks.toml:58 — the English month "may" is also the modal verb, so a post saying "may be fit" lets "Saka wróci w maju." pass the dates check — accept May only capitalised or next to a day number.
+- **F16** `nit` — backend/app/alerts/summary/checks.py:98 — digits inside an author's @handle fail the numbers check ("Według @fpl_scout99 …" → `numbers`), rejecting a correct line — strip @handles before extracting numbers (the names check verifies them).
+- **F17** `nit` — backend/app/worker/cli.py:298 — the log says "ALERT_SUMMARY_MODEL is empty" also when summaries are off because `OPENROUTER_API_KEY` is unset, and `alerts/cli.py:76` resolves the summary model for every alerts command, so a bad value also breaks `status` and `latency` — log the real reason and resolve lazily in `make_summary`.
+
+Rejected: none — every finding was checked in the code (F2–F6 and F8 by a probe of `run_checks`,
+F9 by a re-run mutation); the quality perspective's line numbers for `service.py` were off and are
+corrected above.
+
+Left out: 22 nit findings.

@@ -19,6 +19,9 @@ metrics:
   implement_iterations: 5
   deviations_minor: 6
   deviations_major: 0
+  final_review_blockers: 1
+  final_review_worth_fixing: 11
+  final_review_nits: 5
 ---
 
 # SPEC 023 — LLM-written per-player alert summary
