@@ -1,11 +1,12 @@
 ---
-status: implemented
+status: done
 stage_history:
   - "spec-draft — 2026-12-08"
   - "spec-ready — 2026-12-08"
   - "plan-draft — 2026-12-09"
   - "plan-approved — 2026-12-09"
   - "implemented — 2026-12-09"
+  - "done — 2026-12-09"
 metrics:
   started_at: 2026-12-09T09:10
   plan_steps: 19
@@ -24,6 +25,11 @@ metrics:
   final_review_nits: 5
   findings_accepted: 12
   findings_rejected: 5
+  cost_plan_cents: 267
+  cost_plan_review_cents: 156
+  cost_implement_cents: 1258
+  cost_final_review_cents: 1071
+  finished_at: 2026-12-09T14:01
 ---
 
 # SPEC 023 — LLM-written per-player alert summary
