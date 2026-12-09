@@ -410,7 +410,7 @@ Supported share = supported ÷ all judged claims of the run.
       write none). All of `tests/alerts` stays green.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts` `iterations: 0`
 
-- [ ] 11. Worker and `preview` wiring — files: `backend/app/worker/cli.py`,
+- [x] 11. Worker and `preview` wiring — files: `backend/app/worker/cli.py`,
       `backend/app/alerts/cli.py`, `backend/tests/worker/test_cli_alert_summary.py` (new),
       `backend/tests/alerts/test_cli.py`. The worker resolves the summary model when alerts are
       enabled (a `ConfigError` stops it at start with the message naming
@@ -422,7 +422,7 @@ Supported share = supported ÷ all judged claims of the run.
       `test_worker_runs_with_summaries_off_when_the_value_is_empty`,
       `test_preview_shows_summaries_when_on` (a fake summariser: the line in the printed text; no
       row written, as `test_preview_prints_and_writes_nothing` checks).
-      Automatic verification: `cd backend && uv run pytest -q tests/worker tests/alerts/test_cli.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/worker tests/alerts/test_cli.py` `iterations: 0`
 
 - [ ] 12. Evaluation set v1: builder and the built set — files:
       `backend/app/alerts/evaluation/__init__.py`, `__main__.py`, `cli.py`, `cases.py`,

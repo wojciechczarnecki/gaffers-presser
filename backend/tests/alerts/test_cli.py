@@ -29,13 +29,14 @@ def _clean_environment(monkeypatch):
             monkeypatch.delenv(name)
 
 
-def invoke(db, *args, clock=None, config=CONFIG):
+def invoke(db, *args, clock=None, config=CONFIG, make_summary=lambda: None):
     deps = AlertsCliDeps(
         engine=db,
         config=config,
         clock=clock or FixedClock(NOW),
         make_runtime=lambda: sql_only_runtime("test"),
         league_ids_raw="1",
+        make_summary=make_summary,
     )
     return CliRunner().invoke(app, list(args), obj=deps)
 
@@ -349,3 +350,26 @@ def test_preview_writes_the_html_part_when_asked(db, tmp_path):
     html = target.read_text(encoding="utf-8")
     assert html.startswith("<!doctype html>")
     assert "Saka" in html and "https://x.com/a1/status/1" in html
+
+
+def test_preview_shows_summaries_when_on(db):
+    from tests.alerts.summary.fakes import FakeSummaryWriter, RecordingTracer
+    from tests.alerts.summary.fakes import runtime as summary_runtime
+
+    preview_world(db)
+    before = row_counts(db)
+    line = "Uraz kostki, przerwa na dwa tygodnie."
+    tracer = RecordingTracer()
+    on = invoke(
+        db,
+        "preview",
+        "--at",
+        "2026-09-29 20:00",
+        make_summary=lambda: summary_runtime(FakeSummaryWriter(line), tracer),
+    )
+    off = invoke(db, "preview", "--at", "2026-09-29 20:00")
+
+    assert on.exit_code == 0, on.stderr
+    assert line in on.stdout and line not in off.stdout
+    assert row_counts(db) == before
+    assert tracer.generations

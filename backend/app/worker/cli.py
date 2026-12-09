@@ -21,6 +21,9 @@ from app.alerts.loop import start_alerts
 from app.alerts.schedule import check_rehearsal, polling_window, slot_moments
 from app.alerts.service import AlertsRuntime
 from app.alerts.status import alert_status, status_line
+from app.alerts.summary.config import load_summary_settings, resolve_summary_llm
+from app.alerts.summary.runtime import build_summary_runtime
+from app.alerts.summary.service import SummaryRuntime
 from app.core.clock import Clock, StopAwareClock, SystemClock
 from app.core.errors import AppError
 from app.core.local_time import format_local_day
@@ -49,7 +52,7 @@ from app.fpl.client import FplClient
 from app.fpl.deadlines import DEFAULT_MAX_LOOKBACK, upcoming_deadlines
 from app.llm.chat import PROVIDER, build_chat_model, resolve_llm
 from app.llm.pricing import load_prices
-from app.llm.settings import load_llm_settings
+from app.llm.settings import LlmSettings, load_llm_settings
 from app.llm.structured import StructuredCaller
 from app.llm.tracing import resolve_tracing
 from app.presser.config import (
@@ -97,6 +100,7 @@ class AlertsSetup:
     make_channel: Callable[[], Channel]
     make_corroboration: Callable[[threading.Event], CorroborationRuntime]
     clock: Clock | None = None
+    make_summary: Callable[[threading.Event], SummaryRuntime] | None = None
 
 
 @dataclass(frozen=True)
@@ -182,6 +186,11 @@ def _deps_from_settings() -> WorkerDeps:
         corroboration_settings = (
             load_llm_settings(CorroborationSettings) if disabled_reason is None else None
         )
+        summary_llm = None
+        if disabled_reason is None:
+            summary_llm = resolve_summary_llm(
+                load_summary_settings(), load_llm_settings(LlmSettings)
+            )
         presser_settings = load_llm_settings(PresserSettings)
         nicknames = parse_nicknames(presser_settings)
         presser_reason = presser_disabled_reason(
@@ -225,6 +234,15 @@ def _deps_from_settings() -> WorkerDeps:
             make_channel=lambda: build_channel(delivery_config),
             make_corroboration=lambda stop_event: build_runtime(
                 corroboration_settings, StopAwareClock(stop_event), stop_event
+            ),
+            make_summary=(
+                (
+                    lambda stop_event: build_summary_runtime(
+                        summary_llm, resolve_tracing(corroboration_settings), stop_event
+                    )
+                )
+                if summary_llm is not None
+                else None
             ),
         )
     presser = None
@@ -276,8 +294,13 @@ def _alerts_runtime(
     corroboration = setup.make_corroboration(stop_event)
     channel = setup.make_channel()
     delivery = DeliveryService(deps.engine, channel, setup.clock or SystemClock(), stop_event)
+    summary = setup.make_summary(stop_event) if setup.make_summary is not None else None
+    if summary is None:
+        logger.info("alert summaries disabled: ALERT_SUMMARY_MODEL is empty")
+    else:
+        logger.info("alert summaries enabled: model=%s", summary.model)
     runtime = AlertsRuntime(
-        setup.config, league_ids, delivery, corroboration, stop_event=stop_event
+        setup.config, league_ids, delivery, corroboration, stop_event=stop_event, summary=summary
     )
     return runtime, channel
 
