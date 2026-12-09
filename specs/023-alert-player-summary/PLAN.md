@@ -337,7 +337,7 @@ Supported share = supported ÷ all judged claims of the run.
       allowed). The Polish-literal guard passes for every file under `app/alerts/`.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary tests/alerts/test_no_polish_literals.py tests/test_module_boundaries.py` `iterations: 0`
 
-- [ ] 6. Summary setting and model resolution — files: `backend/app/alerts/summary/config.py`,
+- [x] 6. Summary setting and model resolution — files: `backend/app/alerts/summary/config.py`,
       `backend/app/alerts/summary/tracing.py`, `backend/tests/alerts/summary/test_config.py`,
       `backend/.env.example`, `backend/tests/test_env_example.py`. Tests first: the default
       (`DEFAULT_ALERT_SUMMARY_MODEL`, `""` for now) applies when the variable is absent;
@@ -352,7 +352,7 @@ Supported share = supported ÷ all judged claims of the run.
       env-example test covers `AlertSummarySettings` and asserts the variable is named in the
       file but never as an active empty assignment. `tracing.py`: `make_summary_tracer`
       (`generation_name="alert-summary"`), as in `app/presser/tracing.py`.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_config.py tests/test_env_example.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_config.py tests/test_env_example.py` `iterations: 0`
 
 - [ ] 7. Migration 0015 and the `alert_summary` model (data migration, own step) — files:
       `backend/app/alerts/models.py`, `backend/migrations/versions/0015_alert_summary.py`,

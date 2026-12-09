@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from app.alerts.config import AlertSettings
+from app.alerts.summary.config import AlertSummarySettings
 from app.core.settings import TweetSettings
 from app.delivery.config import DeliverySettings
 from app.extraction.config import ExtractionSettings
@@ -199,3 +200,14 @@ def test_every_presser_variable_is_an_empty_placeholder():
 
 def test_llm_judge_model_is_an_empty_placeholder_in_env_example():
     assert "LLM_JUDGE_MODEL=" in _lines()
+
+
+def test_the_alert_summary_variable_is_documented_but_never_an_active_empty_assignment():
+    assert set(AlertSummarySettings.model_fields) == {"alert_summary_model"}
+    assert "ALERT_SUMMARY_MODEL" in ENV_EXAMPLE.read_text(encoding="utf-8")
+    active = [
+        line
+        for line in _lines()
+        if line.strip().startswith("ALERT_SUMMARY_MODEL") and not line.strip().startswith("#")
+    ]
+    assert active == []
