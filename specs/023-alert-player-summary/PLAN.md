@@ -362,7 +362,7 @@ Supported share = supported ÷ all judged claims of the run.
       `test_models_match_migration` stays green. Never run against the Compose database.
       Automatic verification: `cd backend && uv run pytest -q tests/db/test_migrations.py` `iterations: 0`
 
-- [ ] 8. Summary service: attempts, slot retry, breaking time limit, tracing, logs — files:
+- [x] 8. Summary service: attempts, slot retry, breaking time limit, tracing, logs — files:
       `backend/app/alerts/summary/service.py`, `backend/app/alerts/schemas.py` (`CardSummary`,
       `SummaryAttempt`, `PlayerReport.summary = None`),
       `backend/tests/alerts/summary/test_service.py`. Tests first, with a fake writer and a fake
@@ -378,7 +378,7 @@ Supported share = supported ÷ all judged claims of the run.
       score carry its trace ID); `test_logs_name_outcome_and_check_never_the_line` (`caplog`: the
       outcome and check appear, the line's text and the manager names never). A set stop event
       makes no call.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_service.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_service.py` `iterations: 0`
 
 - [ ] 9. The line on the card — files: `backend/app/alerts/render.py`,
       `backend/app/content/alert_email.toml`, `backend/tests/alerts/test_render.py`. Tests first:
