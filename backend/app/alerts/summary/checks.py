@@ -1,5 +1,6 @@
 import re
 import tomllib
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -110,7 +111,8 @@ def check_dates(line: str, context: CheckContext) -> bool:
     source = context.source_text
     for table in (content["weekdays"], content["months"]):
         for english, polish_forms in table.items():
-            if _words(line, polish_forms) and not _words(source, [english, *polish_forms]):
+            accepted = [english, *content["english_aliases"].get(english, []), *polish_forms]
+            if _words(line, polish_forms) and not _words(source, accepted):
                 return False
     return True
 
@@ -119,14 +121,34 @@ _WORD = re.compile(r"@?\w+(?:[-']\w+)*")
 _SENTENCE_END = ".!?:"
 
 
+def _unaccented(word: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", word)
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
 def _reference_words(context: CheckContext) -> set[str]:
+    content = load_checks_content()
     names = [context.player_name, context.club or "", *context.clubs]
-    club_words = load_checks_content()["club_words"]
-    texts = [*context.post_texts, context.flag_news, *names, *club_words]
+    texts = [
+        *context.post_texts,
+        context.flag_news,
+        *names,
+        *content["club_words"],
+        *content["allowed_names"],
+    ]
     return {word.casefold() for text in texts for word in _WORD.findall(text) if word[0] != "@"}
 
 
 def _matches(word: str, reference: set[str], endings: list[str], vowels: str) -> bool:
+    # a name written with its accents ("Régis") matches the post's plain "Regis" and the reverse
+    references = reference | {_unaccented(base) for base in reference}
+    return any(
+        _matches_plain(candidate, references, endings, vowels)
+        for candidate in {word, _unaccented(word)}
+    )
+
+
+def _matches_plain(word: str, reference: set[str], endings: list[str], vowels: str) -> bool:
     for base in reference:
         if word == base:
             return True
@@ -138,7 +160,6 @@ def _matches(word: str, reference: set[str], endings: list[str], vowels: str) ->
 
 def check_names(line: str, context: CheckContext) -> bool:
     content = load_checks_content()
-    allowed = {name.casefold() for name in content["allowed_names"]}
     reference = _reference_words(context)
     authors = {author.casefold() for author in context.authors}
     mentioned = context.source_text.casefold()
@@ -152,9 +173,7 @@ def check_names(line: str, context: CheckContext) -> bool:
         before = line[: found.start()].rstrip()
         if (before and before[-1] not in _SENTENCE_END) and word[0].isupper():
             folded = word.casefold()
-            if folded not in allowed and not _matches(
-                folded, reference, content["name_endings"], content["name_vowels"]
-            ):
+            if not _matches(folded, reference, content["name_endings"], content["name_vowels"]):
                 return False
     return True
 

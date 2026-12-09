@@ -5,7 +5,9 @@ number_free_terms = ["11-tce", "11-tka", "11-stce"]
 
 # Names the line may use without a post naming them.
 # FPL terms and the names of competitions, which the line may use without a post naming them.
-allowed_names = ["FPL", "GW", "Premier", "League", "Liga", "Lidze", "Ligi", "Ligę", "Ligą", "Mistrzów", "Europy", "Konferencji"]
+allowed_names = ["FPL", "GW", "Premier", "League", "Liga", "Lidze", "Ligi", "Ligę", "Ligą", "Mistrzów", "Europy", "Konferencji",
+  "Anglia", "Szkocja", "Walia", "Irlandia", "Francja", "Hiszpania", "Niemcy", "Niemiec",
+  "Portugalia", "Włochy", "Włoch", "Holandia", "Belgia", "Brazylia", "Argentyna", "Polska"]
 
 # The words of the full English club names, for clubs the FPL data abbreviates ("Man Utd",
 # "Spurs", "Wolves"), so that "Manchester United" in a line is not an unknown name.
@@ -18,7 +20,7 @@ club_words = [
 ]
 
 # Polish case endings a name may take after its stem (the names check).
-name_endings = ["a", "u", "owi", "em", "ie", "y", "i", "ą", "ę", "o", "ów", "om", "ami", "ach", "iem", "ego", "emu"]
+name_endings = ["a", "u", "owi", "em", "ie", "y", "i", "ą", "ę", "o", "ów", "om", "ami", "ach", "iem", "ego", "emu", "m", "im", "go"]
 
 # Vowels a name may lose before a case ending ("Arteta" -> "Artety").
 name_vowels = "aeiouyąę"
@@ -107,3 +109,21 @@ confirmed_starter = [
   "zacznie na ławce",
   "usiądzie na ławce",
 ]
+
+# Abbreviated English day and month names a post or the FPL flag may use ("Suspended until 21
+# Nov"), mapped to the full names above; abbreviations that are also English words (mar, may,
+# mon, sat, sun, wed) are left out.
+[english_aliases]
+tuesday = ["tue", "tues"]
+thursday = ["thu", "thur", "thurs"]
+friday = ["fri"]
+january = ["jan"]
+february = ["feb"]
+april = ["apr"]
+june = ["jun"]
+july = ["jul"]
+august = ["aug"]
+september = ["sep", "sept"]
+october = ["oct"]
+november = ["nov"]
+december = ["dec"]

@@ -5,6 +5,12 @@ from pathlib import Path
 
 from app.core.eval_results import read_header
 
+CHECK_THRESHOLD = 0.95
+SUPPORTED_THRESHOLD = 0.95
+P95_LIMIT_SECONDS = 4.0
+EPSILON = 1e-9
+JUDGED_COUNT = 3
+
 
 @dataclass(frozen=True)
 class RunSummary:
@@ -76,6 +82,36 @@ def group_runs(runs: Sequence[RunSummary]) -> dict[tuple[str, str], list[RunSumm
 
 def headerless(runs: Sequence[RunSummary]) -> list[RunSummary]:
     return [run for run in runs if run.group is None]
+
+
+def passes(run: RunSummary) -> bool:
+    return (
+        run.check_pass_rate is not None
+        and run.check_pass_rate >= CHECK_THRESHOLD - EPSILON
+        and run.supported_share is not None
+        and run.supported_share >= SUPPORTED_THRESHOLD - EPSILON
+        and run.p95_latency_seconds is not None
+        and run.p95_latency_seconds <= P95_LIMIT_SECONDS + EPSILON
+    )
+
+
+def top_three(runs: Sequence[RunSummary]) -> list[RunSummary]:
+    ranked = sorted(
+        runs,
+        key=lambda run: (
+            -(run.check_pass_rate if run.check_pass_rate is not None else -1.0),
+            run.p95_latency_seconds if run.p95_latency_seconds is not None else float("inf"),
+            run.model,
+        ),
+    )
+    return ranked[:JUDGED_COUNT]
+
+
+def choose(runs: Sequence[RunSummary]) -> str | None:
+    candidates = [run for run in runs if passes(run) and run.cost_per_card_usd is not None]
+    if not candidates:
+        return None
+    return min(candidates, key=lambda run: (run.cost_per_card_usd, run.model)).model
 
 
 def format_group(group: tuple[str, str]) -> str:

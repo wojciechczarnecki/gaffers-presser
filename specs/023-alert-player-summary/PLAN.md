@@ -489,7 +489,7 @@ Supported share = supported ÷ all judged claims of the run.
       (prints each dev run's check pass rate and cost; the last prompt version is recorded in
       the run headers) `iterations: 3`
 
-- [ ] 16. Test-split runs of the six candidates — files:
+- [x] 16. Test-split runs of the six candidates — files:
       `backend/evals/alert_summary/results/test-*.json`. One `evaluate --split test --model M`
       for each of `openai/gpt-6-sol`, `openai/gpt-6-luna`, `google/gemini-3.8-flash`,
       `google/gemini-3.1-flash-lite`, `anthropic/claude-haiku-5.5`,
@@ -497,7 +497,7 @@ Supported share = supported ÷ all judged claims of the run.
       of steps 15–16 stays ≤ $5.
       Automatic verification: `cd backend && uv run python -m app.alerts.evaluation summary --split test`
       (lists six runs with one prompt version, their pass rates, p95 latencies and costs, and
-      the three chosen for the judge: best check pass rate, ties by p95 latency)
+      the three chosen for the judge: best check pass rate, ties by p95 latency) `iterations: 1`
 
 - [ ] 17. Session judge on the three best runs — files:
       `backend/evals/alert_summary/results/test-*.json` (verdicts imported). Blind export of the
@@ -699,6 +699,7 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 - `minor` — Step 7: the existing migration tests that build `PRE_0010_TABLES` and similar table sets from the metadata now also exclude `alert_summary`, and `test_match_check_migration_leaves_existing_events_null` pins its upgrade/downgrade to `0014`/`0013` instead of `head`/`-1`, because a new head table and revision would otherwise break their expectations.
 - `minor` — Step 12: the builder's Polish layout markers (`Wcześniej`, `Zaprzecza:`, `Źródła:`, `flaga FPL`) live in `backend/evals/alert_summary/v1/layout.toml`, next to `category_labels.toml`, because `tests/alerts/test_render.py` forbids Polish literals anywhere under `app/alerts/`.
 - `minor` — Step 15: three data-only widenings of the names check, each for a correct line the check rejected on the dev split: competition names (`Liga Mistrzów`, `Premier League`) in `allowed_names`, the words of full club names (`Manchester United` for FPL's `Man Utd`) in `club_words`, with a test each. The prompt went from version 1 to 3 (no quoting of the category, one player only, 160-character limit, handles); the checks were never loosened to fit a model's slips.
+- `minor` — Step 16: after the first six test-split runs, data-only widenings of the same kind (a check rejecting a correct line) were added and the six runs repeated on the same prompt version 3 (the first runs are overwritten with `--force`; the spend of both rounds is in the report): abbreviated English day and month names (`Nov`, `Fri`) in the dates check, nation names and the Polish endings `m`, `im`, `go` and accent folding in the names check. Both rounds together cost under $1 of OpenRouter spend.
 - `minor` — Step 15: the `summary` command (run listing, grouped by set and prompt) is added in step 15, because that step's verification calls it; step 18 adds the pass rule and the choice of three to it.
 
 ## Final review

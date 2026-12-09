@@ -163,6 +163,12 @@ def test_dates_a_month_maps_to_its_english_name():
     assert not check_dates("Wróci 15 grudnia.", ctx("Back on 15 January"))
 
 
+def test_dates_an_abbreviated_english_name_passes():
+    assert check_dates("Pauza do 21 listopada.", ctx(flag="Suspended until 21 Nov"))
+    assert check_dates("Wróci w piątek.", ctx("Back on Fri"))
+    assert not check_dates("Pauza do 21 grudnia.", ctx(flag="Suspended until 21 Nov"))
+
+
 def test_dates_a_polish_name_in_a_post_passes():
     assert check_dates("Wróci w sobotę.", ctx("Wróci w sobotę"))
 
@@ -209,6 +215,18 @@ def test_names_the_full_name_of_an_abbreviated_club_passes_with_a_polish_ending(
 
 def test_names_a_competition_name_passes():
     assert check_names("Pauza po meczu w Lidze Mistrzów.", ctx("Out"))
+
+
+def test_names_a_name_matches_with_or_without_accents():
+    assert check_names("Pauza, mówi Régis Le Bris.", ctx("Regis Le Bris says he is out"))
+    assert check_names("Pauza, mówi Regis.", ctx("Régis says he is out"))
+    assert not check_names("Pauza, mówi Rodri.", ctx("Régis says he is out"))
+
+
+def test_names_the_polish_instrumental_and_a_nation_pass():
+    assert check_names("Pauza, wraca z Calafiorim.", ctx("Calafiori is out"))
+    assert check_names("Pauza, mówi o Ezego.", ctx("Eze is out"))
+    assert check_names("Pauza po meczu kadry Anglii.", ctx("Out"))
 
 
 def test_names_the_player_name_passes():

@@ -33,11 +33,13 @@ from app.alerts.evaluation.runner import (
     write_result,
 )
 from app.alerts.evaluation.summary import (
+    choose,
     format_group,
     format_run,
     group_runs,
     headerless,
     summarise,
+    top_three,
 )
 from app.alerts.summary.config import summary_chat_model
 from app.alerts.summary.writer import SummaryWriter, build_summary_writer
@@ -311,6 +313,13 @@ def summary(
         typer.echo(f"== {format_group(group)}")
         for run in members:
             typer.echo(format_run(run))
+        if split == "test":
+            typer.echo("judge: " + ", ".join(run.model for run in top_three(members)))
+            if any(run.judged for run in members):
+                winner = choose(members)
+                typer.echo(f"winner: {winner}" if winner is not None else "no model passes")
+            else:
+                typer.echo("not judged yet")
     unheaded = headerless(runs)
     if unheaded:
         typer.echo(f"== {NO_HEADER}")
