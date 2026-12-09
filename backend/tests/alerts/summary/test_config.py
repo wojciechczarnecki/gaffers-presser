@@ -85,3 +85,12 @@ def test_the_summary_chat_model_has_temperature_zero_and_a_short_timeout():
     spec = summary_chat_model(resolve_summary_llm(settings, llm()))
     assert spec.chat_model.request_timeout == 10_000
     assert spec.chat_model._default_params["temperature"] == 0
+
+
+def test_default_model_is_the_comparison_winner():
+    from app.alerts.evaluation.cases import DEFAULT_RESULTS_DIR
+    from app.alerts.evaluation.summary import choose, group_runs, summarise
+
+    assert config.DEFAULT_ALERT_SUMMARY_MODEL == "openai/gpt-6-sol"
+    (members,) = group_runs(summarise(DEFAULT_RESULTS_DIR, "test")).values()
+    assert choose(members) == config.DEFAULT_ALERT_SUMMARY_MODEL

@@ -7,8 +7,9 @@ from app.llm.models import ModelSettings
 from app.llm.pricing import Price, load_prices
 from app.llm.settings import LlmSettings
 
-# Set from the comparison of SPEC 023 (ADR 0012); empty turns summaries off.
-DEFAULT_ALERT_SUMMARY_MODEL = ""
+# Chosen in ADR 0012 from the test-split runs (SPEC 023, AC26); an empty ALERT_SUMMARY_MODEL turns
+# summaries off.
+DEFAULT_ALERT_SUMMARY_MODEL = "openai/gpt-6-sol"
 SUMMARY_TEMPERATURE = 0.0
 SUMMARY_REQUEST_TIMEOUT_MILLISECONDS = 10_000
 VARIABLE = "ALERT_SUMMARY_MODEL"

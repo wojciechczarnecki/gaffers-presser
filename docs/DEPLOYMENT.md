@@ -172,6 +172,15 @@ below; agents never touch production.
       at the previous deadline but never more than this many days before the alert deadline).
     - `ALERT_SLOTS_MINUTES` was removed (replaced by `ALERT_SLOTS`): a worker or alerts CLI
       started with it set stops with a message, so delete it from the environment.
+    - Summary line (spec 023): `ALERT_SUMMARY_MODEL` picks the model that writes the one-line
+      summary under each player (ADR 0012; a model needs rows in `app/llm/model_settings.toml`
+      and `prices.toml`, or the worker stops at start naming the variable). Leave it unset for the
+      default; an empty value (`ALERT_SUMMARY_MODEL=`) turns summaries off and alerts render as
+      before. It needs `OPENROUTER_API_KEY`. Migration `0015` adds the table `alert_summary` (a
+      row per summary attempt: the line, its outcome and failed check, the model, tokens, cost,
+      latency and the Langfuse trace ID); it is a new table only, downgrades cleanly and must be
+      run before the worker starts on this version, because the worker writes these rows with
+      every alert it records. The owner runs it on the Compose database.
     - Tweet polling: fast polling (every 20 s) starts `max(90, last minutes slot + 10)` minutes
       before the deadline, that is 90 minutes with the default slots, and no longer depends on
       the first slot. For every slot that falls before that window the poller makes one extra

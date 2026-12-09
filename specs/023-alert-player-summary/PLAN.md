@@ -510,7 +510,7 @@ Supported share = supported ÷ all judged claims of the run.
       (the three judged runs show supported share, category agreement and rightly-empty share
       with no missing verdict) `iterations: 1`
 
-- [ ] 18. Pass rule and the default model — files: `backend/app/alerts/evaluation/summary.py`,
+- [x] 18. Pass rule and the default model — files: `backend/app/alerts/evaluation/summary.py`,
       `backend/tests/alerts/evaluation/test_summary.py`, `backend/app/alerts/summary/config.py`,
       `backend/tests/alerts/summary/test_config.py`. Tests first:
       `test_top_three_by_checks_and_latency`, `test_pass_rule_and_cheapest_passing_model` (checks
@@ -518,7 +518,7 @@ Supported share = supported ÷ all judged claims of the run.
       per card; none passing gives `None`); then set `DEFAULT_ALERT_SUMMARY_MODEL` to the
       winner `summary` prints, or keep `""` when none passes, and make
       `test_default_model_is_the_comparison_winner` assert that value.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts && uv run python -m app.alerts.evaluation summary --split test`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts && uv run python -m app.alerts.evaluation summary --split test` `iterations: 0`
 
 - [ ] 19. Report, ADR 0012 and documents — files:
       `docs/reports/alert-summary-eval-v1.md`, `docs/adr/0012-alert-summary-model.md`,
