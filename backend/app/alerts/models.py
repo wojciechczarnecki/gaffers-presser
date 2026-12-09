@@ -46,3 +46,30 @@ class AlertPost(SQLModel, table=True):
         )
     )
     freshness: str  # new | context
+
+
+class AlertSummary(SQLModel, table=True):
+    __tablename__ = "alert_summary"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["player_season", "player_fpl_id"], ["player.season", "player.fpl_id"]
+        ),
+        Index("ix_alert_summary_alert_id", "alert_id"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    alert_id: int = Field(foreign_key="alert.id")
+    player_season: str
+    player_fpl_id: int
+    attempt: int
+    line: str | None = None
+    outcome: str  # generated | empty | rejected | failed | timeout
+    failed_check: str | None = None
+    model: str
+    prompt_version: str
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cost_usd: float | None = None
+    latency_seconds: float | None = None
+    trace_id: str | None = None
+    created_at: datetime = Field(sa_column=utc_column())

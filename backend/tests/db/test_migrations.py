@@ -59,6 +59,7 @@ PRE_0010_TABLES = set(SQLModel.metadata.tables.keys()) - {
     "list_membership",
     "presser",
     "player_fixture_stat",
+    "alert_summary",
 }
 
 
@@ -690,7 +691,11 @@ def test_gameweek_rank_migration_adds_empty_column_and_downgrades():
                     },
                 )
 
-        tables = set(SQLModel.metadata.tables.keys()) - {"presser", "player_fixture_stat"}
+        tables = set(SQLModel.metadata.tables.keys()) - {
+            "presser",
+            "player_fixture_stat",
+            "alert_summary",
+        }
         excluded = (
             DEFAULT_EXCLUDE
             | {"search_vector"}
@@ -821,7 +826,7 @@ def test_match_stats_migration_backfills_from_the_latest_payload_and_downgrades(
             payload(conn, "fixtures", 1, late, fixtures_body(12))
             payload(conn, "fixtures", 1, early, fixtures_body(10))
 
-        tables = set(SQLModel.metadata.tables.keys()) - {"player_fixture_stat"}
+        tables = set(SQLModel.metadata.tables.keys()) - {"player_fixture_stat", "alert_summary"}
         excluded = DEFAULT_EXCLUDE | {"search_vector"} | MATCH_STATS_COLUMNS | MATCH_CHECK_COLUMNS
         with Session(engine) as session:
             before = table_contents(session, exclude=excluded, tables=tables)
@@ -896,7 +901,7 @@ def test_match_check_migration_leaves_existing_events_null():
                 )
             )
 
-        run_alembic(url, "upgrade", "head")
+        run_alembic(url, "upgrade", "0014")
         with engine.connect() as conn:
             columns = {c["name"] for c in inspect(conn).get_columns("extraction_event")}
             answers = conn.execute(
@@ -905,9 +910,55 @@ def test_match_check_migration_leaves_existing_events_null():
         assert "for_next_pl_match" in columns
         assert answers == [(None,)]
 
-        run_alembic(url, "downgrade", "-1")
+        run_alembic(url, "downgrade", "0013")
         with engine.connect() as conn:
             columns = {c["name"] for c in inspect(conn).get_columns("extraction_event")}
             remaining = conn.execute(sa_text("SELECT count(*) FROM extraction_event")).scalar()
         assert "for_next_pl_match" not in columns
         assert remaining == 1
+
+
+def test_alert_summary_migration_adds_only_new_table():
+    with PostgresContainer("pgvector/pgvector:pg16", driver="psycopg") as container:
+        url = container.get_connection_url()
+        run_alembic(url, "upgrade", "0014")
+        engine = make_engine(url)
+        with Session(engine) as session:
+            _apply_bootstrap_at_revision(session)
+
+        other_tables = set(SQLModel.metadata.tables.keys()) - {"alert_summary"}
+        excluded = DEFAULT_EXCLUDE | {"search_vector"}
+        with Session(engine) as session:
+            before = table_contents(session, exclude=excluded, tables=other_tables)
+
+        run_alembic(url, "upgrade", "0015")
+        with engine.connect() as conn:
+            inspector = inspect(conn)
+            assert "alert_summary" in inspector.get_table_names()
+            columns = {c["name"] for c in inspector.get_columns("alert_summary")}
+        assert {
+            "id",
+            "alert_id",
+            "player_season",
+            "player_fpl_id",
+            "attempt",
+            "line",
+            "outcome",
+            "failed_check",
+            "model",
+            "prompt_version",
+            "input_tokens",
+            "output_tokens",
+            "cost_usd",
+            "latency_seconds",
+            "trace_id",
+            "created_at",
+        } == columns
+        with Session(engine) as session:
+            assert table_contents(session, exclude=excluded, tables=other_tables) == before
+
+        run_alembic(url, "downgrade", "0014")
+        with engine.connect() as conn:
+            assert "alert_summary" not in inspect(conn).get_table_names()
+        with Session(engine) as session:
+            assert table_contents(session, exclude=excluded, tables=other_tables) == before

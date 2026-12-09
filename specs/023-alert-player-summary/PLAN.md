@@ -354,13 +354,13 @@ Supported share = supported ÷ all judged claims of the run.
       (`generation_name="alert-summary"`), as in `app/presser/tracing.py`.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_config.py tests/test_env_example.py` `iterations: 0`
 
-- [ ] 7. Migration 0015 and the `alert_summary` model (data migration, own step) — files:
+- [x] 7. Migration 0015 and the `alert_summary` model (data migration, own step) — files:
       `backend/app/alerts/models.py`, `backend/migrations/versions/0015_alert_summary.py`,
       `backend/tests/db/test_migrations.py`. Test first:
       `test_alert_summary_migration_adds_only_new_table` (as the presser one: upgrade 0014 →
       0015 adds `alert_summary` and leaves other tables' contents equal, downgrade removes it);
       `test_models_match_migration` stays green. Never run against the Compose database.
-      Automatic verification: `cd backend && uv run pytest -q tests/db/test_migrations.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/db/test_migrations.py` `iterations: 0`
 
 - [ ] 8. Summary service: attempts, slot retry, breaking time limit, tracing, logs — files:
       `backend/app/alerts/summary/service.py`, `backend/app/alerts/schemas.py` (`CardSummary`,
@@ -696,6 +696,7 @@ the only migration and the Compose read are accepted in SPEC → Owner decisions
 _(filled in by /pipeline:implement — one entry per deviation, with its rationale: `- `minor` — …` or `- `major` — …`)_
 
 - `minor` — Step 3, `form` check: an underscore counts as Markdown only when it is not between word characters, so a handle such as `@some_reporter` is not rejected as emphasis.
+- `minor` — Step 7: the existing migration tests that build `PRE_0010_TABLES` and similar table sets from the metadata now also exclude `alert_summary`, and `test_match_check_migration_leaves_existing_events_null` pins its upgrade/downgrade to `0014`/`0013` instead of `head`/`-1`, because a new head table and revision would otherwise break their expectations.
 
 ## Final review
 
