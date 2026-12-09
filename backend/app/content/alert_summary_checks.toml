@@ -3,6 +3,12 @@
 # The line-up forms whose digits are not a fact; removed before the numbers check.
 number_free_terms = ["11-tce", "11-tka", "11-stce"]
 
+# Names the line may use without a post naming them.
+allowed_names = ["FPL", "GW"]
+
+# Polish case endings a name may take after its stem (the names check).
+name_endings = ["a", "u", "owi", "em", "ie", "y", "i", "ą", "ę", "o", "ów", "om", "ami", "ach", "iem", "ego", "emu"]
+
 # English number words a post may use for a digit in the line.
 [number_words]
 one = 1
@@ -41,3 +47,49 @@ september = ["wrzesień", "września", "wrześniu"]
 october = ["październik", "października", "październiku"]
 november = ["listopad", "listopada", "listopadzie"]
 december = ["grudzień", "grudnia", "grudniu"]
+
+# Phrases that contradict a card's category (the category check), by the anchor's event type.
+[category_phrases]
+out = [
+  "zagra od pierwszej minuty",
+  "zagra w podstawowym składzie",
+  "wyjdzie w podstawie",
+  "wyjdzie w pierwszym składzie",
+  "gotowy do gry",
+  "jest zdrowy",
+  "wraca do składu",
+]
+doubt = [
+  "na pewno zagra",
+  "na pewno nie zagra",
+  "nie zagra",
+  "wypada",
+  "pauzuje",
+  "jest wykluczony",
+  "wyjdzie w podstawie",
+  "zagra od pierwszej minuty",
+  "jest zdrowy",
+]
+benched = [
+  "zagra od pierwszej minuty",
+  "wyjdzie w podstawie",
+  "wyjdzie w pierwszym składzie",
+  "nie zagra",
+  "wypada",
+  "pauzuje",
+]
+available = [
+  "nie zagra",
+  "wypada",
+  "pauzuje",
+  "jest wykluczony",
+  "wykluczony",
+]
+confirmed_starter = [
+  "nie zagra",
+  "wypada",
+  "pauzuje",
+  "jest wykluczony",
+  "zacznie na ławce",
+  "usiądzie na ławce",
+]

@@ -3,8 +3,11 @@ import pytest
 from app.alerts.summary.checks import (
     CHECK_ORDER,
     CheckContext,
+    check_category,
     check_dates,
     check_form,
+    check_glossary,
+    check_names,
     check_numbers,
     check_quotes,
     run_checks,
@@ -175,4 +178,95 @@ def test_dates_a_word_that_only_looks_like_a_day_passes():
 def test_run_checks_returns_the_first_failed_name():
     assert run_checks("Wypada na 9 tygodni.", ctx("Out for three weeks")) == "numbers"
     assert run_checks("Wypada.", ctx("Out")) is None
-    assert CHECK_ORDER[:4] == ("form", "quotes", "numbers", "dates")
+
+
+# names
+
+
+def test_names_the_first_word_and_the_first_word_of_a_sentence_are_not_checked():
+    assert check_names("Kowalski wypada. Nowak też.", ctx("Out"))
+
+
+def test_names_a_word_after_a_colon_counts_as_a_sentence_start():
+    assert check_names("Trener: Nowak potwierdził.", ctx("Out"))
+
+
+def test_names_a_name_in_a_post_passes_with_a_polish_ending():
+    assert check_names("Według Salaha wypada.", ctx("Salah is out"))
+    assert check_names("Pauza po słowach Artety.", ctx("Arteta said he is out"))
+
+
+def test_names_the_players_club_and_another_season_club_pass():
+    assert check_names("Pauza po meczu z Arsenalem.", ctx("Out"))
+    assert check_names("Pauza w Liverpoolu.", ctx("Out"))
+    assert check_names("Wypada przed meczem z Man City.", ctx("Out"))
+
+
+def test_names_the_player_name_passes():
+    assert check_names("Pauza. Mówi o tym Salah.", ctx("Out"))
+
+
+def test_names_an_always_allowed_name_passes():
+    assert check_names("Pauza i flaga w FPL.", ctx("Out"))
+
+
+def test_names_a_name_found_nowhere_fails():
+    assert not check_names("Pauza po faulu Rodriego.", ctx("Salah is out"))
+
+
+def test_names_a_handle_passes_only_for_an_author():
+    assert check_names("Pauza, pisze @FabrizioRomano.", ctx("Out"))
+    assert not check_names("Pauza, pisze @someoneelse.", ctx("Out"))
+
+
+def test_names_lowercase_words_are_not_checked():
+    assert check_names("Pauza po uderzeniu w kostkę.", ctx("Out"))
+
+
+# category
+
+CATEGORY_CASES = [
+    ("out", "Zagra od pierwszej minuty."),
+    ("doubt", "Na pewno zagra."),
+    ("benched", "Wyjdzie w podstawie."),
+    ("available", "Nie zagra w weekend."),
+    ("confirmed_starter", "Nie zagra w weekend."),
+]
+
+
+@pytest.mark.parametrize(("event", "line"), CATEGORY_CASES)
+def test_category_a_contradicting_phrase_fails(event, line):
+    assert not check_category(line, ctx(event_type=event))
+
+
+def test_category_the_same_phrase_passes_on_a_category_it_does_not_contradict():
+    assert check_category("Zagra od pierwszej minuty.", ctx(event_type="confirmed_starter"))
+    assert check_category("Nie zagra w weekend.", ctx(event_type="out"))
+
+
+def test_category_ignores_case_and_matches_whole_words():
+    assert not check_category("ZAGRA OD PIERWSZEJ MINUTY.", ctx(event_type="out"))
+    assert check_category("Wypada na dwa tygodnie.", ctx(event_type="out"))
+
+
+# glossary
+
+
+def test_glossary_a_rejected_term_fails():
+    assert not check_glossary("Salah fit na weekend.", ctx())
+    assert not check_glossary("Salah out of favour.", ctx())
+    assert not check_glossary("Kolejna autozmiana.", ctx())
+
+
+def test_glossary_matches_whole_words_and_ignores_case():
+    assert check_glossary("Salah wraca po fitness test.", ctx())
+    assert check_glossary("Salah i profit.", ctx())
+    assert not check_glossary("Salah FIT.", ctx())
+
+
+def test_run_checks_runs_every_check_in_order():
+    assert CHECK_ORDER == ("form", "quotes", "numbers", "dates", "names", "category", "glossary")
+    assert run_checks("Salah wypada.\nDwa.", ctx()) == "form"
+    assert run_checks("Pauza po faulu Rodriego.", ctx("Out")) == "names"
+    assert run_checks("Zagra od pierwszej minuty.", ctx("Out")) == "category"
+    assert run_checks("Pauza, ale fit.", ctx("Out")) == "glossary"

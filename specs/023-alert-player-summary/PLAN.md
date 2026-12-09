@@ -309,7 +309,7 @@ Supported share = supported ÷ all judged claims of the run.
       and `run_checks` (first failed name or `None`) land here with the four checks in order.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py` `iterations: 0`
 
-- [ ] 4. Checks, part 2: names, category, glossary — files: `backend/app/alerts/summary/checks.py`,
+- [x] 4. Checks, part 2: names, category, glossary — files: `backend/app/alerts/summary/checks.py`,
       `backend/app/content/alert_summary_checks.toml`,
       `backend/tests/alerts/summary/test_checks.py`. Tests first: `test_names_*` (the first word
       and a word after ". " are not checked; "Salaha" passes for "Salah" in a post; "Arteta" →
@@ -319,7 +319,7 @@ Supported share = supported ÷ all judged claims of the run.
       "nie zagra" on `confirmed_starter`, and the same phrase passing on a category it does not
       contradict); `test_glossary_*` ("fit" fails, "profit" passes, "autozmiana" fails, case
       ignored); `run_checks` order is `form, quotes, numbers, dates, names, category, glossary`.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py` `iterations: 0`
 
 - [ ] 5. Card input, prompt and writer step — files: `backend/app/alerts/summary/card.py`,
       `backend/app/alerts/summary/writer.py`, `backend/app/content/prompts/alert_summary.md`,

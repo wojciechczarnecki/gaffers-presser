@@ -8,12 +8,18 @@ from pathlib import Path
 from typing import Any
 
 CONTENT_PATH = Path(__file__).resolve().parents[2] / "content" / "alert_summary_checks.toml"
+GLOSSARY_PATH = CONTENT_PATH.with_name("alert_glossary.toml")
 MAX_LINE_LENGTH = 160
 
 
 @cache
 def load_checks_content() -> dict[str, Any]:
     return tomllib.loads(CONTENT_PATH.read_text(encoding="utf-8"))
+
+
+@cache
+def load_glossary() -> dict[str, Any]:
+    return tomllib.loads(GLOSSARY_PATH.read_text(encoding="utf-8"))
 
 
 @dataclass(frozen=True)
@@ -109,6 +115,56 @@ def check_dates(line: str, context: CheckContext) -> bool:
     return True
 
 
+_WORD = re.compile(r"@?\w+(?:[-']\w+)*")
+_SENTENCE_END = ".!?:"
+
+
+def _reference_words(context: CheckContext) -> set[str]:
+    names = [context.player_name, context.club or "", *context.clubs]
+    texts = [*context.post_texts, context.flag_news, *names]
+    return {word.casefold() for text in texts for word in _WORD.findall(text) if word[0] != "@"}
+
+
+def _matches(word: str, reference: set[str], endings: list[str]) -> bool:
+    for base in reference:
+        if word == base:
+            return True
+        for stem in {base, base[:-1] if base[-1:] in "aeiouyąę" else base}:
+            if len(stem) >= 3 and word.startswith(stem) and word[len(stem) :] in endings:
+                return True
+    return False
+
+
+def check_names(line: str, context: CheckContext) -> bool:
+    content = load_checks_content()
+    allowed = {name.casefold() for name in content["allowed_names"]}
+    reference = _reference_words(context)
+    authors = {author.casefold() for author in context.authors}
+    mentioned = context.source_text.casefold()
+    for found in _WORD.finditer(line):
+        word = found.group()
+        if word.startswith("@"):
+            handle = word[1:].casefold()
+            if handle not in authors and f"@{handle}" not in mentioned:
+                return False
+            continue
+        before = line[: found.start()].rstrip()
+        if (before and before[-1] not in _SENTENCE_END) and word[0].isupper():
+            folded = word.casefold()
+            if folded not in allowed and not _matches(folded, reference, content["name_endings"]):
+                return False
+    return True
+
+
+def check_category(line: str, context: CheckContext) -> bool:
+    phrases = load_checks_content()["category_phrases"].get(context.event_type, [])
+    return not _words(line, phrases)
+
+
+def check_glossary(line: str, context: CheckContext) -> bool:
+    return not _words(line, load_glossary()["rejected"])
+
+
 Check = Callable[[str, CheckContext], bool]
 
 CHECKS: tuple[tuple[str, Check], ...] = (
@@ -116,6 +172,9 @@ CHECKS: tuple[tuple[str, Check], ...] = (
     ("quotes", check_quotes),
     ("numbers", check_numbers),
     ("dates", check_dates),
+    ("names", check_names),
+    ("category", check_category),
+    ("glossary", check_glossary),
 )
 CHECK_ORDER = tuple(name for name, _ in CHECKS)
 
