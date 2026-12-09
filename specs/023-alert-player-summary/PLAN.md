@@ -639,6 +639,9 @@ Supported share = supported ÷ all judged claims of the run.
 
 _(appended by /pipeline:ship or a stage on escalation, one entry per line: `- YYYY-MM-DD — <stage> — `<kind>` — <question> — <decision>`, with the kind `decision`, `permission` or `tooling`; a final-review gate entry has the kind `gate` and ends with `accepted`: F1, F2; `rejected`: F3, `none` for an empty list)_
 
+- 2026-12-09 — final-review — `gate` — Which findings to accept for fixing? — `accepted`: F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12; `rejected`: F13, F14, F15, F16, F17
+- 2026-12-09 — final-review — `decision` — F1: the default `openai/gpt-6-sol` was chosen after the checks were widened from test-split rejections, against AC26; ship summaries off, keep `openai/gpt-6-sol`, or re-run the test split after F2–F8? — Keep `openai/gpt-6-sol` as the default with summaries on; reclassify the step 16 deviation as `major`, and the report, ADR 0012 and `## Deviations` describe both test-split rounds with the first round's per-model numbers
+
 ## Review log
 
 Review of 2026-12-09 (plan-review, fresh context).
