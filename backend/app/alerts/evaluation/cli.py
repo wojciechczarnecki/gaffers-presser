@@ -20,10 +20,14 @@ from app.alerts.evaluation.cases import (
     write_cases,
     write_clubs,
 )
+from app.alerts.evaluation.judge import JUDGE_PROMPT, JudgeVerdict
 from app.alerts.evaluation.runner import (
     EvaluationError,
     default_result_path,
     format_totals,
+    import_verdicts,
+    judge_inputs,
+    load_result,
     run_evaluation,
     write_result,
 )
@@ -217,6 +221,70 @@ def evaluate(
     write_result(path, data)
     typer.echo(format_totals(data))
     typer.echo(f"result: {path}")
+
+
+JUDGE_PROMPT_FILE = "judge-prompt.md"
+
+
+def _load_run(run: Path) -> dict:
+    try:
+        return load_result(run)
+    except EvaluationError as exc:
+        raise fail(str(exc)) from None
+
+
+@app.command(
+    name="export-judge-inputs",
+    help="Write the judge's prompt and one input file per line, for a judge outside the API.",
+)
+def export_judge_inputs(
+    run: Annotated[Path, typer.Option("--run", help="The run file written by evaluate.")],
+    out: Annotated[Path, typer.Option("--out", help="An empty or new directory.")],
+    cases_path: Annotated[Path, typer.Option("--cases")] = DEFAULT_CASES_PATH,
+) -> None:
+    data = _load_run(run)
+    if out.exists() and any(out.iterdir()):
+        raise fail(f"{out} is not empty")
+    try:
+        inputs = judge_inputs(data, load_cases(cases_path))
+    except EvaluationError as exc:
+        raise fail(str(exc)) from None
+    out.mkdir(parents=True, exist_ok=True)
+    (out / JUDGE_PROMPT_FILE).write_text(JUDGE_PROMPT.text, encoding="utf-8")
+    for case_id, text in inputs.items():
+        (out / f"{case_id}.md").write_text(text, encoding="utf-8")
+    typer.echo(f"inputs: {len(inputs)}  prompt: {out / JUDGE_PROMPT_FILE}")
+
+
+@app.command(
+    name="import-judge",
+    help="Record the verdicts of a judge outside the API (one <case_id>.json per judged line).",
+)
+def import_judge(
+    run: Annotated[Path, typer.Option("--run", help="The run file written by evaluate.")],
+    verdicts_dir: Annotated[Path, typer.Option("--verdicts", help="Directory of verdicts.")],
+    judge_model: Annotated[
+        str, typer.Option("--judge-model", help="Who judged, e.g. claude-opus-5-5 (session).")
+    ],
+    force: Annotated[
+        bool, typer.Option("--force", help="Replace verdicts already in the run.")
+    ] = False,
+) -> None:
+    data = _load_run(run)
+    if not force and any(card["verdict"] is not None for card in data["cards"]):
+        raise fail(f"{run.name} is already judged; use --force to replace the verdicts")
+    verdicts: dict[str, JudgeVerdict] = {}
+    for path in sorted(verdicts_dir.glob("*.json")):
+        try:
+            verdicts[path.stem] = JudgeVerdict.model_validate_json(path.read_text(encoding="utf-8"))
+        except ValueError:
+            raise fail(f"{path.name} is not a valid verdict") from None
+    try:
+        import_verdicts(data, verdicts, judge_model)
+    except EvaluationError as exc:
+        raise fail(str(exc)) from None
+    write_result(run, data)
+    typer.echo(format_totals(data))
 
 
 @app.command(name="check-set", help="Load the set and print its composition.")

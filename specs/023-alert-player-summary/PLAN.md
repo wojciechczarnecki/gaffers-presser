@@ -460,7 +460,7 @@ Supported share = supported ÷ all judged claims of the run.
       the header fields, the overwrite guard, the per-season cost from `meta.json`.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/evaluation/test_runner.py` `iterations: 0`
 
-- [ ] 14. Session-judge schema, judge prompt, export and import — files:
+- [x] 14. Session-judge schema, judge prompt, export and import — files:
       `scripts/session_judge.sh`, `backend/tests/test_session_judge.py`,
       `backend/app/content/prompts/alert_summary_judge.md`,
       `backend/app/alerts/evaluation/judge.py`, `backend/app/alerts/evaluation/cli.py`,
@@ -474,7 +474,7 @@ Supported share = supported ÷ all judged claims of the run.
       (pydantic), refuses an invalid or missing one, and adds the supported share,
       contradicted count, category agreement, rightly-empty share and inflection errors to the
       run's totals, recording `judge_model` and `judge_prompt_version`.
-      Automatic verification: `cd backend && uv run pytest -q tests/test_session_judge.py tests/alerts/evaluation/test_judge.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/test_session_judge.py tests/alerts/evaluation/test_judge.py` `iterations: 0`
 
 - [ ] 15. Prompt iterations on the dev split (paid, within the $5 cap) — files:
       `backend/app/content/prompts/alert_summary.md` (version bumps),

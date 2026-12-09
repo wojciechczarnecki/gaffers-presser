@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from app.alerts.evaluation.cases import DEFAULT_RESULTS_DIR, SummaryCase
+from app.alerts.evaluation.judge import PROMPT_VERSION as JUDGE_PROMPT_VERSION
+from app.alerts.evaluation.judge import JudgeVerdict, render_judge_input
 from app.alerts.render import load_template
 from app.alerts.summary.card import check_context
 from app.alerts.summary.checks import run_checks
@@ -204,3 +206,47 @@ def format_totals(data: dict[str, Any]) -> str:
             f"  inflection errors: {totals['inflection_errors']}"
         )
     return "\n".join(lines)
+
+
+JUDGED_OUTCOMES = ("generated", "empty")
+
+
+def judge_inputs(data: dict[str, Any], cases: Sequence[SummaryCase]) -> dict[str, str]:
+    """The judge's user message per case ID, exactly as an API judge would get it. Only lines
+    an alert would show (passed the checks) or leave empty are judged."""
+    by_id = {case.id: case for case in cases}
+    labels = load_template()["category"]
+    inputs = {}
+    for card in data["cards"]:
+        if card["outcome"] not in JUDGED_OUTCOMES:
+            continue
+        case = by_id.get(card["case_id"])
+        if case is None:
+            raise EvaluationError(f"case {card['case_id']} is not in the cases file")
+        inputs[case.id] = render_judge_input(case.to_input(labels[case.event_type]), card["line"])
+    return inputs
+
+
+def import_verdicts(
+    data: dict[str, Any], verdicts: dict[str, JudgeVerdict], judge_model: str
+) -> dict[str, Any]:
+    """Records verdicts given outside the API (a Claude Code session) in a run."""
+    judged = {c["case_id"] for c in data["cards"] if c["outcome"] in JUDGED_OUTCOMES}
+    missing = sorted(judged - verdicts.keys())
+    if missing:
+        raise EvaluationError(f"no verdict for: {', '.join(missing)}")
+    unknown = sorted(verdicts.keys() - judged)
+    if unknown:
+        raise EvaluationError(f"verdicts for cards that were not judged: {', '.join(unknown)}")
+    for card in data["cards"]:
+        if card["case_id"] in judged:
+            verdict = verdicts[card["case_id"]]
+            if (card["outcome"] == "empty") != (verdict.empty_right is not None):
+                raise EvaluationError(f"the verdict of {card['case_id']} does not fit its line")
+            card["verdict"] = verdict.model_dump()
+    data["judge_model"] = judge_model
+    data["judge_prompt_version"] = JUDGE_PROMPT_VERSION
+    if isinstance(data.get("header"), dict):
+        data["header"]["judge"] = judge_model
+    data["totals"] = compute_totals(data["cards"], data.get("cards_per_gameweek"))
+    return data
