@@ -390,7 +390,7 @@ Supported share = supported ÷ all judged claims of the run.
       `test_empty_summary_shows_no_line`; the existing render tests unchanged and green.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/test_render.py` `iterations: 0`
 
-- [ ] 10. Wire summaries into slot and breaking alerts and store the attempts — files:
+- [x] 10. Wire summaries into slot and breaking alerts and store the attempts — files:
       `backend/app/alerts/service.py`, `backend/app/alerts/breaking.py`,
       `backend/app/alerts/store.py`, `backend/tests/alerts/test_summary_wiring.py` (new, DB
       tests in the style of `test_slots.py`/`test_breaking.py`), `backend/tests/alerts/test_store.py`.
@@ -408,7 +408,7 @@ Supported share = supported ÷ all judged claims of the run.
       `test_summary_rows_written_with_the_alert_and_none_for_a_skipped_one` (a sent slot alert
       writes one row per attempt with the alert's ID; a skipped news slot and a duplicate key
       write none). All of `tests/alerts` stays green.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts` `iterations: 0`
 
 - [ ] 11. Worker and `preview` wiring — files: `backend/app/worker/cli.py`,
       `backend/app/alerts/cli.py`, `backend/tests/worker/test_cli_alert_summary.py` (new),

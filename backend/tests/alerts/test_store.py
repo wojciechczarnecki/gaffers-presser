@@ -131,3 +131,57 @@ def test_done_slots_and_last_alert(db):
             NOW + timedelta(hours=2),
         )
         assert failed == 1
+
+
+def _attempt(number, outcome="generated"):
+    from app.alerts.schemas import SummaryAttempt
+
+    return SummaryAttempt(
+        SEASON, SAKA, number, "line" if outcome == "generated" else None, outcome, None,
+        "m/x", "alert_summary@1", 10, 5, 0.01, 0.5, "trace",
+    )  # fmt: skip
+
+
+def test_summary_rows_written_with_the_alert_and_none_for_a_skipped_one(db):
+    from app.alerts.models import AlertSummary
+
+    seed(db)
+    attempts = [_attempt(1, "rejected"), _attempt(2)]
+    first = record_alert(
+        db,
+        key="k1",
+        deadline=REAL,
+        kind="digest",
+        slot_minutes=120,
+        trigger_x_id=None,
+        as_of=NOW,
+        status="sent",
+        delivery_log_id=None,
+        posts=[post(1)],
+        recorded_at=NOW,
+        summaries=attempts,
+    )
+    duplicate = record_alert(
+        db,
+        key="k1",
+        deadline=REAL,
+        kind="digest",
+        slot_minutes=120,
+        trigger_x_id=None,
+        as_of=NOW,
+        status="sent",
+        delivery_log_id=None,
+        posts=[],
+        recorded_at=NOW,
+        summaries=[_attempt(3)],
+    )
+    record(db, "k2", kind="news", slot=30, status="skipped")
+
+    assert duplicate is None
+    with Session(db) as session:
+        rows = session.exec(select(AlertSummary).order_by(AlertSummary.attempt)).all()
+    assert [(r.alert_id, r.attempt, r.outcome) for r in rows] == [
+        (first, 1, "rejected"),
+        (first, 2, "generated"),
+    ]
+    assert rows[0].created_at == NOW and rows[0].trace_id == "trace" and rows[0].cost_usd == 0.01

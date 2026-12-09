@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -5,8 +6,8 @@ from sqlalchemy import Engine, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import Session
 
-from app.alerts.models import Alert, AlertPost
-from app.alerts.schemas import AlertDeadline, AlertKind
+from app.alerts.models import Alert, AlertPost, AlertSummary
+from app.alerts.schemas import AlertDeadline, AlertKind, SummaryAttempt
 from app.tweets.reposts import origin_ids
 
 COUNTED_STATUSES = ("sent", "failed")
@@ -46,6 +47,7 @@ def record_alert(
     delivery_log_id: int | None,
     posts: list[IncludedPost],
     recorded_at: datetime,
+    summaries: Sequence[SummaryAttempt] = (),
 ) -> int | None:
     stmt = (
         insert(Alert.__table__)
@@ -81,6 +83,30 @@ def record_alert(
                         "freshness": p.freshness,
                     }
                     for p in unique.values()
+                ],
+            )
+        if summaries:
+            conn.execute(
+                AlertSummary.__table__.insert(),
+                [
+                    {
+                        "alert_id": alert_id,
+                        "player_season": a.player_season,
+                        "player_fpl_id": a.player_fpl_id,
+                        "attempt": a.attempt,
+                        "line": a.line,
+                        "outcome": a.outcome,
+                        "failed_check": a.failed_check,
+                        "model": a.model,
+                        "prompt_version": a.prompt_version,
+                        "input_tokens": a.input_tokens,
+                        "output_tokens": a.output_tokens,
+                        "cost_usd": a.cost_usd,
+                        "latency_seconds": a.latency_seconds,
+                        "trace_id": a.trace_id,
+                        "created_at": recorded_at,
+                    }
+                    for a in summaries
                 ],
             )
         return alert_id
