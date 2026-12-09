@@ -3,6 +3,8 @@ status: spec-ready
 stage_history:
   - "spec-draft — 2026-12-08"
   - "spec-ready — 2026-12-08"
+metrics:
+  started_at: 2026-12-09T09:10
 ---
 
 # SPEC 023 — LLM-written per-player alert summary
