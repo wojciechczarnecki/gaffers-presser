@@ -1,0 +1,43 @@
+# Polish data of the deterministic checks on the alert summary line (spec 023).
+
+# The line-up forms whose digits are not a fact; removed before the numbers check.
+number_free_terms = ["11-tce", "11-tka", "11-stce"]
+
+# English number words a post may use for a digit in the line.
+[number_words]
+one = 1
+two = 2
+three = 3
+four = 4
+five = 5
+six = 6
+seven = 7
+eight = 8
+nine = 9
+ten = 10
+eleven = 11
+twelve = 12
+
+# English day and month names mapped to the Polish forms the line may use.
+[weekdays]
+monday = ["poniedziałek", "poniedziałku", "poniedziałkiem", "poniedziałkowy"]
+tuesday = ["wtorek", "wtorku", "wtorkiem"]
+wednesday = ["środa", "środę", "środy", "środzie", "środą"]
+thursday = ["czwartek", "czwartku", "czwartkiem"]
+friday = ["piątek", "piątku", "piątkiem"]
+saturday = ["sobota", "sobotę", "soboty", "sobocie", "sobotą"]
+sunday = ["niedziela", "niedzielę", "niedzieli", "niedzielą"]
+
+[months]
+january = ["styczeń", "stycznia", "styczniu"]
+february = ["luty", "lutego", "lutym"]
+march = ["marzec", "marca", "marcu"]
+april = ["kwiecień", "kwietnia", "kwietniu"]
+may = ["maj", "maja", "maju"]
+june = ["czerwiec", "czerwca", "czerwcu"]
+july = ["lipiec", "lipca", "lipcu"]
+august = ["sierpień", "sierpnia", "sierpniu"]
+september = ["wrzesień", "września", "wrześniu"]
+october = ["październik", "października", "październiku"]
+november = ["listopad", "listopada", "listopadzie"]
+december = ["grudzień", "grudnia", "grudniu"]

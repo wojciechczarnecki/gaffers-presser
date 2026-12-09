@@ -1,0 +1,127 @@
+import re
+import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+CONTENT_PATH = Path(__file__).resolve().parents[2] / "content" / "alert_summary_checks.toml"
+MAX_LINE_LENGTH = 160
+
+
+@cache
+def load_checks_content() -> dict[str, Any]:
+    return tomllib.loads(CONTENT_PATH.read_text(encoding="utf-8"))
+
+
+@dataclass(frozen=True)
+class CheckContext:
+    post_texts: tuple[str, ...]
+    flag_news: str
+    authors: tuple[str, ...]
+    player_name: str
+    club: str | None
+    clubs: frozenset[str]
+    event_type: str
+
+    @property
+    def source_text(self) -> str:
+        return "\n".join((*self.post_texts, self.flag_news))
+
+
+_EMOJI = re.compile("[\U0001f000-\U0001faff☀-➿⬀-⯿⌀-⏿️‍⃣]")
+_MARKDOWN = re.compile(r"[*`#]|(?<!\w)_|_(?!\w)|\[[^\]]*\]\([^)]*\)")
+
+
+def check_form(line: str, context: CheckContext) -> bool:
+    if "\n" in line or "\r" in line or len(line) > MAX_LINE_LENGTH:
+        return False
+    return not (_MARKDOWN.search(line) or _EMOJI.search(line))
+
+
+_QUOTE_PATTERNS = (
+    re.compile(r"„([^”“\"]*)[”\"]"),
+    re.compile(r"“([^”]*)”"),
+    re.compile(r"«([^»]*)»"),
+    re.compile(r"\"([^\"]*)\""),
+)
+_QUOTE_MARKS = '"„”“«»'
+
+
+def _fold(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+def check_quotes(line: str, context: CheckContext) -> bool:
+    haystacks = [_fold(text) for text in context.post_texts]
+    rest = line
+    for pattern in _QUOTE_PATTERNS:
+        for match in pattern.finditer(rest):
+            quoted = _fold(match.group(1))
+            if not any(quoted in haystack for haystack in haystacks):
+                return False
+        rest = pattern.sub(" ", rest)
+    return not any(mark in rest for mark in _QUOTE_MARKS)
+
+
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _normal(number: str) -> str | None:
+    try:
+        return format(Decimal(number.replace(",", ".")).normalize(), "f")
+    except InvalidOperation:
+        return None
+
+
+def _words(text: str, words: list[str]) -> bool:
+    folded = text.casefold()
+    return any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", folded) for word in words)
+
+
+def check_numbers(line: str, context: CheckContext) -> bool:
+    content = load_checks_content()
+    for term in content["number_free_terms"]:
+        line = re.sub(re.escape(term), " ", line, flags=re.IGNORECASE)
+    source = context.source_text
+    available = {_normal(found) for found in _NUMBER.findall(source)}
+    word_numbers = {str(value): word for word, value in content["number_words"].items()}
+    for found in _NUMBER.findall(line):
+        normal = _normal(found)
+        if normal in available:
+            continue
+        word = word_numbers.get(normal or "")
+        if word is not None and _words(source, [word]):
+            continue
+        return False
+    return True
+
+
+def check_dates(line: str, context: CheckContext) -> bool:
+    content = load_checks_content()
+    source = context.source_text
+    for table in (content["weekdays"], content["months"]):
+        for english, polish_forms in table.items():
+            if _words(line, polish_forms) and not _words(source, [english, *polish_forms]):
+                return False
+    return True
+
+
+Check = Callable[[str, CheckContext], bool]
+
+CHECKS: tuple[tuple[str, Check], ...] = (
+    ("form", check_form),
+    ("quotes", check_quotes),
+    ("numbers", check_numbers),
+    ("dates", check_dates),
+)
+CHECK_ORDER = tuple(name for name, _ in CHECKS)
+
+
+def run_checks(line: str, context: CheckContext) -> str | None:
+    for name, check in CHECKS:
+        if not check(line, context):
+            return name
+    return None

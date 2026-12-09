@@ -293,7 +293,7 @@ Supported share = supported ÷ all judged claims of the run.
       `score` is a no-op. Use a `MagicMock` Langfuse client.
       Automatic verification: `cd backend && uv run pytest -q tests/llm tests/corroboration tests/retrieval tests/presser` `iterations: 0`
 
-- [ ] 3. Checks, part 1: form, quotes, numbers, dates — files:
+- [x] 3. Checks, part 1: form, quotes, numbers, dates — files:
       `backend/app/alerts/summary/__init__.py`, `backend/app/alerts/summary/checks.py`,
       `backend/app/content/alert_summary_checks.toml`,
       `backend/tests/alerts/summary/__init__.py`, `backend/tests/alerts/summary/test_checks.py`.
@@ -307,7 +307,7 @@ Supported share = supported ÷ all judged claims of the run.
       11 in the posts, a number found nowhere fails); `test_dates_*` ("w sobotę" passes when a post says "Saturday", fails
       otherwise; "grudnia" with "December"; a Polish weekday in the flag news). `CheckContext`
       and `run_checks` (first failed name or `None`) land here with the four checks in order.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py` `iterations: 0`
 
 - [ ] 4. Checks, part 2: names, category, glossary — files: `backend/app/alerts/summary/checks.py`,
       `backend/app/content/alert_summary_checks.toml`,
@@ -694,6 +694,8 @@ the only migration and the Compose read are accepted in SPEC → Owner decisions
 ## Deviations
 
 _(filled in by /pipeline:implement — one entry per deviation, with its rationale: `- `minor` — …` or `- `major` — …`)_
+
+- `minor` — Step 3, `form` check: an underscore counts as Markdown only when it is not between word characters, so a handle such as `@some_reporter` is not rejected as emphasis.
 
 ## Final review
 
