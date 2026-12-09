@@ -202,6 +202,15 @@ def test_names_the_players_club_and_another_season_club_pass():
     assert check_names("Wypada przed meczem z Man City.", ctx("Out"))
 
 
+def test_names_the_full_name_of_an_abbreviated_club_passes_with_a_polish_ending():
+    assert check_names("Pauza przed meczem Manchesteru United.", ctx("Out"))
+    assert check_names("Pauza po meczu z Tottenhamem Hotspur.", ctx("Out"))
+
+
+def test_names_a_competition_name_passes():
+    assert check_names("Pauza po meczu w Lidze Mistrzów.", ctx("Out"))
+
+
 def test_names_the_player_name_passes():
     assert check_names("Pauza. Mówi o tym Salah.", ctx("Out"))
 

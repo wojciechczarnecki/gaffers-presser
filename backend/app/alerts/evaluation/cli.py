@@ -11,6 +11,7 @@ from app.alerts.evaluation.building import build_set
 from app.alerts.evaluation.cases import (
     CLUBS_PATH,
     DEFAULT_CASES_PATH,
+    DEFAULT_RESULTS_DIR,
     META_PATH,
     composition,
     composition_problems,
@@ -31,11 +32,19 @@ from app.alerts.evaluation.runner import (
     run_evaluation,
     write_result,
 )
+from app.alerts.evaluation.summary import (
+    format_group,
+    format_run,
+    group_runs,
+    headerless,
+    summarise,
+)
 from app.alerts.summary.config import summary_chat_model
 from app.alerts.summary.writer import SummaryWriter, build_summary_writer
 from app.core.clock import Clock, SystemClock
 from app.core.errors import AppError, ConfigError
 from app.core.eval_results import (
+    NO_HEADER,
     ResultExistsError,
     check_new_result,
     make_header,
@@ -285,6 +294,28 @@ def import_judge(
         raise fail(str(exc)) from None
     write_result(run, data)
     typer.echo(format_totals(data))
+
+
+@app.command(help="List the runs of a split, grouped by set and prompt version.")
+def summary(
+    split: Annotated[str, typer.Option("--split", help="dev or test.")] = "test",
+    results_dir: Annotated[Path, typer.Option("--results-dir")] = DEFAULT_RESULTS_DIR,
+) -> None:
+    if split not in ("dev", "test"):
+        raise fail("--split must be dev or test")
+    runs = summarise(results_dir, split) if results_dir.exists() else []
+    if not runs:
+        typer.echo(f"no {split} runs")
+        return
+    for group, members in group_runs(runs).items():
+        typer.echo(f"== {format_group(group)}")
+        for run in members:
+            typer.echo(format_run(run))
+    unheaded = headerless(runs)
+    if unheaded:
+        typer.echo(f"== {NO_HEADER}")
+        for run in unheaded:
+            typer.echo(format_run(run))
 
 
 @app.command(name="check-set", help="Load the set and print its composition.")

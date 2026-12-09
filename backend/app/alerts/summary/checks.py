@@ -121,7 +121,8 @@ _SENTENCE_END = ".!?:"
 
 def _reference_words(context: CheckContext) -> set[str]:
     names = [context.player_name, context.club or "", *context.clubs]
-    texts = [*context.post_texts, context.flag_news, *names]
+    club_words = load_checks_content()["club_words"]
+    texts = [*context.post_texts, context.flag_news, *names, *club_words]
     return {word.casefold() for text in texts for word in _WORD.findall(text) if word[0] != "@"}
 
 

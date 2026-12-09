@@ -4,7 +4,18 @@
 number_free_terms = ["11-tce", "11-tka", "11-stce"]
 
 # Names the line may use without a post naming them.
-allowed_names = ["FPL", "GW"]
+# FPL terms and the names of competitions, which the line may use without a post naming them.
+allowed_names = ["FPL", "GW", "Premier", "League", "Liga", "Lidze", "Ligi", "Ligę", "Ligą", "Mistrzów", "Europy", "Konferencji"]
+
+# The words of the full English club names, for clubs the FPL data abbreviates ("Man Utd",
+# "Spurs", "Wolves"), so that "Manchester United" in a line is not an unknown name.
+club_words = [
+  "Manchester", "United", "City", "Tottenham", "Hotspur", "Wolverhampton", "Wanderers",
+  "Newcastle", "Nottingham", "Forest", "Brighton", "Hove", "Albion", "Leeds", "West", "Ham",
+  "Crystal", "Palace", "Aston", "Villa", "Bournemouth", "Brentford", "Chelsea", "Everton",
+  "Fulham", "Liverpool", "Arsenal", "Burnley", "Sunderland", "Leicester", "Ipswich",
+  "Southampton",
+]
 
 # Polish case endings a name may take after its stem (the names check).
 name_endings = ["a", "u", "owi", "em", "ie", "y", "i", "ą", "ę", "o", "ów", "om", "ami", "ach", "iem", "ego", "emu"]

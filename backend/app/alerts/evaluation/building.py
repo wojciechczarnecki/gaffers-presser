@@ -3,6 +3,7 @@ import re
 import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 from sqlalchemy import Engine, text
@@ -27,11 +28,12 @@ _SOURCE = re.compile(
     r"@(?P<account>[^\s,]+),\s.*?\d\d:\d\d: "
     r"(?P<url>https://x\.com/[^/\s]+/status/(?P<x_id>\d+))"
 )
-_GRADE_LINE = ("●●●", "●●○", "●○○")
-_EARLIER = "⚠️ Wcześniej"
-_FLAG = "flaga FPL"
-_CONTRADICTING_LABEL = "Zaprzecza:"
-_SOURCE_LABELS = ("Źródło:", "Źródła:")
+LAYOUT_PATH = CATEGORY_LABELS_PATH.with_name("layout.toml")
+
+
+@cache
+def load_layout(path: Path = LAYOUT_PATH) -> dict:
+    return tomllib.loads(Path(path).read_text(encoding="utf-8"))
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,7 @@ def parse_cards(body: str) -> list[ParsedCard]:
     index = 0
     while index < len(lines) - 1:
         head = _player_line(lines[index])
-        if head is None or not lines[index + 1].startswith(_GRADE_LINE):
+        if head is None or not lines[index + 1].startswith(tuple(load_layout()["grade_lines"])):
             index += 1
             continue
         end = index + 2
@@ -79,6 +81,7 @@ def parse_cards(body: str) -> list[ParsedCard]:
 
 
 def _parse_block(head: tuple[str, str | None, str], lines: list[str]) -> ParsedCard:
+    layout = load_layout()
     sources: list[ParsedSource] = []
     contradicting: list[ParsedSource] = []
     mode = "sources"
@@ -87,21 +90,21 @@ def _parse_block(head: tuple[str, str | None, str], lines: list[str]) -> ParsedC
     flag = False
     flag_news = None
     for line in lines:
-        if line.startswith(_EARLIER):
+        if line.startswith(layout["earlier"]):
             reversal = True
             found = _SOURCE.search(line)
             if found is not None:
                 reversed_source = ParsedSource(found["account"], int(found["x_id"]))
-            elif _FLAG in line:
+            elif layout["flag"] in line:
                 flag = True
-                _, separator, news = line.partition(f"{_FLAG} — ")
+                _, separator, news = line.partition(f"{layout['flag']} — ")
                 flag_news = (news.strip() or None) if separator else None
             continue
         stripped = line.strip()
-        if stripped in _SOURCE_LABELS:
+        if stripped in layout["sources"]:
             mode = "sources"
             continue
-        if stripped == _CONTRADICTING_LABEL:
+        if stripped == layout["contradicting"]:
             mode = "contradicting"
             continue
         found = _SOURCE.search(line)
