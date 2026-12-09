@@ -11,7 +11,7 @@ from app.corroboration.schemas import PlayerRef
 from tests.alerts.helpers import SEASON, corroboration, listed, report
 from tests.alerts.summary.fakes import BySurname, FakeSummaryWriter, RecordingTracer, runtime
 
-GOOD = "Saka wypada na dwa tygodnie."
+GOOD = "Saka wypada z urazem kostki."
 
 
 def card(name: str = "Saka", fpl_id: int = 1, **overrides):
@@ -95,6 +95,22 @@ def test_breaking_drops_summaries_after_the_limit_without_retry():
     assert [a.outcome for a in by_name["Odegaard"].attempts] == ["timeout"]
     assert len(writer.calls) == 2
     assert by_name["Odegaard"].attempts[0].latency_seconds == pytest.approx(0.1)
+
+
+def test_a_breaking_card_finishing_after_the_limit_traces_only_its_timeout():
+    tracer = RecordingTracer()
+    release = threading.Event()
+    writer = BySurname({"Saka": GOOD, "Odegaard": release})
+    summarise_breaking(
+        runtime(writer, tracer, breaking_limit_seconds=0.1), [card("Saka", 1), card("Odegaard", 2)]
+    )
+    release.set()
+    for thread in writer.threads:
+        thread.join(timeout=5)
+
+    late = [score for score in tracer.scores if "player=2" in score[3]]
+    assert [(score[0], score[2]) for score in late] == [("span-trace", "timeout")]
+    assert len(tracer.generations) == 2
 
 
 def test_breaking_limit_is_the_smaller_of_the_limit_and_the_time_to_the_deadline():

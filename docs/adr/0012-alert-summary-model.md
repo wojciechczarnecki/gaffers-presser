@@ -13,13 +13,26 @@ seconds. The spec fixed the rule before any run: at least 95% of the lines pass 
 deterministic checks, at least 0.95 of the judged claims are supported by the card's posts and
 data, and p95 latency is at most 4 seconds; the cheapest passing model becomes the default; if no
 model passes, the step ships off. Six candidates ran on the 30 test cards of set v1 with the
-frozen prompt `alert_summary@3`; the session judge judged the three best by the check pass rate
-and latency. The tables, the sample lines and the threats to validity are in the
+frozen prompt `alert_summary@3`, in two rounds: after the first, the checks' data were widened for
+correct lines they had rejected and all six runs were repeated; the session judge judged the
+three best of the second round by the check pass rate and latency. The tables, the sample lines and the threats to validity are in the
 [report](../reports/alert-summary-eval-v1.md).
 
 ## Options
 
-Test-split results (30 cards; the cost a season is an estimate at 38.6 cards a gameweek):
+First round (30 cards, the checks as fixed on the dev split, not judged):
+
+| Model | Checks pass | p95 | $ / card | Rule on the checks |
+|---|---|---|---|---|
+| `openai/gpt-6-sol` | 0.862 | 1.91 s | 0.0039 | fails checks |
+| `google/gemini-3.8-flash` | 0.967 | 2.46 s | 0.0014 | holds checks and p95 |
+| `openai/gpt-6-luna` | 0.966 | 1.23 s | 0.0002 | holds checks and p95 |
+| `google/gemini-3.1-flash-lite` | 0.933 | 1.33 s | 0.0005 | fails checks |
+| `anthropic/claude-haiku-5.5` | 0.800 | 1.47 s | 0.0003 | fails checks |
+| `deepseek/deepseek-v4.1-flash` | 0.667 | 5.03 s | 0.0007 | fails checks and p95 |
+
+Second round, after the checks were widened (30 cards; the cost a season is an estimate at 38.6
+cards a gameweek):
 
 | Model | Checks pass | Supported | p95 | $ / card | $ / season | Rule |
 |---|---|---|---|---|---|---|
@@ -37,7 +50,9 @@ Test-split results (30 cards; the cost a season is an estimate at 38.6 cards a g
 - **C: a cheaper model that fails a threshold.** Rejected: the rule is the spec's, and the three
   cheap models lose to the checks by 17 to 30 points, so a line from them would be dropped or
   hold an invented name more often.
-- **D: no default, summaries off.** Not needed: one model passes.
+- **D: no default, summaries off.** What AC26 prescribes when no model passes, which was the
+  state after the first round (no run judged, `gpt-6-sol` below the checks threshold). Rejected by
+  the owner on 2026-12-09, after the final review, in favour of B.
 
 ## Decision
 
@@ -53,8 +68,11 @@ Test-split results (30 cards; the cost a season is an estimate at 38.6 cards a g
 - The ranking of the models near each other is not established: 30 cards, one judge, answers
   that are not deterministic (`gpt-6-luna` scored 0.966 and 0.828 on the same cards). The
   decision rests on `gpt-6-sol` being the only model with the checks at 1.000, the supported
-  share above 0.95 and a short latency tail at once in the final round; in the first round, before
+  share above 0.95 and a short latency tail at once in the second round; in the first round, before
   the checks were widened for correct lines they rejected, it scored 0.862 on the checks.
+- The widening after the first round is a `major` deviation from AC26 (PLAN 023): the test split
+  is not blind to the checks, and the winner changed between the rounds. The owner accepted the
+  widened checks and the default `openai/gpt-6-sol` with summaries on (2026-12-09).
 - The summary is the same step in every environment: the checks, the glossary and the prompt
   version are stored with every attempt in `alert_summary`, so a later evaluation set comes from
   production and Stage 6 can track the cost.

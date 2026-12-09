@@ -3,27 +3,94 @@
 # The line-up forms whose digits are not a fact; removed before the numbers check.
 number_free_terms = ["11-tce", "11-tka", "11-stce"]
 
-# Names the line may use without a post naming them.
 # FPL terms and the names of competitions, which the line may use without a post naming them.
-allowed_names = ["FPL", "GW", "Premier", "League", "Liga", "Lidze", "Ligi", "Ligę", "Ligą", "Mistrzów", "Europy", "Konferencji",
-  "Anglia", "Szkocja", "Walia", "Irlandia", "Francja", "Hiszpania", "Niemcy", "Niemiec",
-  "Portugalia", "Włochy", "Włoch", "Holandia", "Belgia", "Brazylia", "Argentyna", "Polska"]
+allowed_names = ["FPL", "GW", "Premier", "League", "Liga", "Lidze", "Ligi", "Ligę", "Ligą", "Mistrzów", "Europy", "Konferencji"]
 
-# The words of the full English club names, for clubs the FPL data abbreviates ("Man Utd",
-# "Spurs", "Wolves"), so that "Manchester United" in a line is not an unknown name.
-club_words = [
-  "Manchester", "United", "City", "Tottenham", "Hotspur", "Wolverhampton", "Wanderers",
-  "Newcastle", "Nottingham", "Forest", "Brighton", "Hove", "Albion", "Leeds", "West", "Ham",
-  "Crystal", "Palace", "Aston", "Villa", "Bournemouth", "Brentford", "Chelsea", "Everton",
-  "Fulham", "Liverpool", "Arsenal", "Burnley", "Sunderland", "Leicester", "Ipswich",
-  "Southampton",
-]
+# Words that negate a category phrase when they stand at most negation_window words before it
+# ("nie będzie gotowy do gry" on an out card agrees with the card).
+negations = ["nie"]
+negation_window = 2
 
 # Polish case endings a name may take after its stem (the names check).
 name_endings = ["a", "u", "owi", "em", "ie", "y", "i", "ą", "ę", "o", "ów", "om", "ami", "ach", "iem", "ego", "emu", "m", "im", "go"]
 
 # Vowels a name may lose before a case ending ("Arteta" -> "Artety").
 name_vowels = "aeiouyąę"
+
+# Consonant alternations of a stem before the locative/dative ending "e" ("Saka" -> "Sace",
+# "Arteta" -> "Artecie", "Olga" -> "Oldze").
+alternation_endings = ["e"]
+
+[name_alternations]
+k = "c"
+t = "ci"
+r = "rz"
+d = "dzi"
+g = "dz"
+
+# The full English names of the clubs FPL abbreviates, keyed by the FPL team name; the words of a
+# full name count as known only when that club is in the season's team rows.
+[club_full_names]
+"Man Utd" = "Manchester United"
+"Man City" = "Manchester City"
+"Spurs" = "Tottenham Hotspur"
+"Nott'm Forest" = "Nottingham Forest"
+"Brighton" = "Brighton Hove Albion"
+"Newcastle" = "Newcastle United"
+"Leeds" = "Leeds United"
+"Wolves" = "Wolverhampton Wanderers"
+"West Ham" = "West Ham United"
+"Bournemouth" = "AFC Bournemouth"
+"Ipswich" = "Ipswich Town"
+"Leicester" = "Leicester City"
+"Hull" = "Hull City"
+"Coventry" = "Coventry City"
+
+# Nations a line may name only when a post names them: the English words a post may use and the
+# Polish forms the line may use (case endings on top of these come from name_endings).
+[nations]
+england = { english = ["England", "English"], polish = ["Anglia"] }
+scotland = { english = ["Scotland", "Scottish"], polish = ["Szkocja"] }
+wales = { english = ["Wales", "Welsh"], polish = ["Walia"] }
+ireland = { english = ["Ireland", "Irish"], polish = ["Irlandia"] }
+france = { english = ["France", "French"], polish = ["Francja"] }
+spain = { english = ["Spain", "Spanish"], polish = ["Hiszpania"] }
+germany = { english = ["Germany", "German"], polish = ["Niemcy", "Niemiec", "Niemcami", "Niemcom", "Niemczech"] }
+portugal = { english = ["Portugal", "Portuguese"], polish = ["Portugalia"] }
+italy = { english = ["Italy", "Italian"], polish = ["Włochy", "Włoch", "Włochami", "Włochom", "Włoszech"] }
+netherlands = { english = ["Netherlands", "Holland", "Dutch"], polish = ["Holandia"] }
+belgium = { english = ["Belgium", "Belgian"], polish = ["Belgia"] }
+brazil = { english = ["Brazil", "Brazilian"], polish = ["Brazylia"] }
+argentina = { english = ["Argentina", "Argentine", "Argentinian"], polish = ["Argentyna"] }
+poland = { english = ["Poland", "Polish"], polish = ["Polska", "Polsce"] }
+norway = { english = ["Norway", "Norwegian"], polish = ["Norwegia"] }
+sweden = { english = ["Sweden", "Swedish"], polish = ["Szwecja"] }
+denmark = { english = ["Denmark", "Danish"], polish = ["Dania"] }
+croatia = { english = ["Croatia", "Croatian"], polish = ["Chorwacja"] }
+uruguay = { english = ["Uruguay", "Uruguayan"], polish = ["Urugwaj"] }
+colombia = { english = ["Colombia", "Colombian"], polish = ["Kolumbia"] }
+japan = { english = ["Japan", "Japanese"], polish = ["Japonia"] }
+egypt = { english = ["Egypt", "Egyptian"], polish = ["Egipt"] }
+morocco = { english = ["Morocco", "Moroccan"], polish = ["Maroko"] }
+senegal = { english = ["Senegal", "Senegalese"], polish = ["Senegal"] }
+nigeria = { english = ["Nigeria", "Nigerian"], polish = ["Nigeria"] }
+ghana = { english = ["Ghana", "Ghanaian"], polish = ["Ghana"] }
+
+# Polish number words, by value: a word in the line counts as that number, which a post or the
+# flag news must hold as digits or as its English word. "Jeden" is left out: "jednym z" means
+# "one of", and a single week or match is written without the number ("tydzień", "mecz").
+[polish_number_words]
+2 = ["dwa", "dwie", "dwóch", "dwoma", "dwom", "dwóm", "dwu", "dwoje"]
+3 = ["trzy", "trzech", "trzema", "trzem", "troje"]
+4 = ["cztery", "czterech", "czterema", "czterem", "czworo"]
+5 = ["pięć", "pięciu", "pięcioma"]
+6 = ["sześć", "sześciu", "sześcioma"]
+7 = ["siedem", "siedmiu", "siedmioma"]
+8 = ["osiem", "ośmiu", "ośmioma"]
+9 = ["dziewięć", "dziewięciu", "dziewięcioma"]
+10 = ["dziesięć", "dziesięciu", "dziesięcioma"]
+11 = ["jedenaście", "jedenastu", "jedenastoma"]
+12 = ["dwanaście", "dwunastu", "dwunastoma"]
 
 # English number words a post may use for a digit in the line.
 [number_words]

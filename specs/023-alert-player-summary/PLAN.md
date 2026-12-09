@@ -717,7 +717,7 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 - `minor` — Step 7: the existing migration tests that build `PRE_0010_TABLES` and similar table sets from the metadata now also exclude `alert_summary`, and `test_match_check_migration_leaves_existing_events_null` pins its upgrade/downgrade to `0014`/`0013` instead of `head`/`-1`, because a new head table and revision would otherwise break their expectations.
 - `minor` — Step 12: the builder's Polish layout markers (`Wcześniej`, `Zaprzecza:`, `Źródła:`, `flaga FPL`) live in `backend/evals/alert_summary/v1/layout.toml`, next to `category_labels.toml`, because `tests/alerts/test_render.py` forbids Polish literals anywhere under `app/alerts/`.
 - `minor` — Step 15: three data-only widenings of the names check, each for a correct line the check rejected on the dev split: competition names (`Liga Mistrzów`, `Premier League`) in `allowed_names`, the words of full club names (`Manchester United` for FPL's `Man Utd`) in `club_words`, with a test each. The prompt went from version 1 to 3 (no quoting of the category, one player only, 160-character limit, handles); the checks were never loosened to fit a model's slips.
-- `minor` — Step 16: after the first six test-split runs, data-only widenings of the same kind (a check rejecting a correct line) were added and the six runs repeated on the same prompt version 3 (the first runs are overwritten with `--force`; the spend of both rounds is in the report): abbreviated English day and month names (`Nov`, `Fri`) in the dates check, nation names and the Polish endings `m`, `im`, `go` and accent folding in the names check. Both rounds together cost under $1 of OpenRouter spend.
+- `major` — Step 16 (reclassified from `minor` by the final review, F1): after the first six test-split runs, data-only widenings of the same kind (a check rejecting a correct line) were added and the six runs repeated on the same prompt version 3 (the first runs are overwritten with `--force`; the spend of both rounds is in the report): abbreviated English day and month names (`Nov`, `Fri`) in the dates check, nation names and the Polish endings `m`, `im`, `go` and accent folding in the names check. Both rounds together cost under $1 of OpenRouter spend. In the first round, with the checks as fixed on the dev split, no model passed the rule: checks `gpt-6-sol` 0.862, `gemini-3.8-flash` 0.967, `gpt-6-luna` 0.966, `gemini-3.1-flash-lite` 0.933, `claude-haiku-5.5` 0.800, `deepseek-v4.1-flash` 0.667 (p95 1.91 s, 2.46 s, 1.23 s, 1.33 s, 1.47 s, 5.03 s; none judged), so AC26 asked to ship off and let the owner decide; the widening made the test split not blind to the checks and changed the winner. The owner decided on 2026-12-09 (`## Owner decisions`) to keep `openai/gpt-6-sol` with summaries on; the report and ADR 0012 give both rounds.
 - `minor` — Step 15: the `summary` command (run listing, grouped by set and prompt) is added in step 15, because that step's verification calls it; step 18 adds the pass rule and the choice of three to it.
 
 ## Final review
@@ -786,3 +786,55 @@ F9 by a re-run mutation); the quality perspective's line numbers for `service.py
 corrected above.
 
 Left out: 22 nit findings.
+
+### Fixes (apply mode, 2026-12-09)
+
+Per the owner's gate entry (accepted F1–F12, rejected F13–F17) and the F1 decision:
+
+- **F1** — the step 16 deviation is `major`, with the first round's per-model numbers (recovered
+  from the implementation session's printed results); the report gains "Two test-split rounds"
+  and "Checks after the final review", ADR 0012 gives both rounds and option D as the owner's
+  rejected alternative, the DECISIONS row of 2026-12-09 names the first round and the owner's
+  decision; the default stays `openai/gpt-6-sol`.
+- **F2** — `checks.py`: `_words` and the category check fold all whitespace (NBSP, tabs, double
+  spaces) before matching; `test_category_matches_across_any_whitespace`.
+- **F3** — `alert_summary_checks.toml`: `negations = ["nie"]`, `negation_window = 2`; a category
+  phrase negated within two words before it no longer rejects the line, a phrase that is itself
+  negative ("nie zagra") still does; `test_category_a_negated_phrase_agrees_with_the_card`,
+  `test_category_a_negation_far_before_the_phrase_does_not_count`.
+- **F4** — `‚…’`, `‘…’`, `‹…›`, `»…«` are quote patterns, a leftover single or inner mark fails
+  (an apostrophe inside a word does not), an empty quoted span fails; three new `test_quotes_*`.
+- **F5** — `[polish_number_words]` (two to twelve, inflected; "jeden" left out because "jednym z"
+  means "one of") need the number as digits, its English word or the Polish word in a post or the
+  flag news; `test_numbers_a_polish_number_word_*`. A unit change ("trzy miesiące" for "2-3
+  weeks") is beyond a number check and stays with the judge.
+- **F6** — `:` is no longer a sentence end; `test_names_a_word_after_a_colon_is_checked` replaces
+  the old colon test.
+- **F7** — nations moved out of `allowed_names` into `[nations]` (English words → Polish forms),
+  accepted only when a post or the flag news names the nation; `club_words` replaced by
+  `[club_full_names]` keyed by the FPL team name and used only for clubs in the context (the
+  season's `team` rows and the player's club); `test_names_a_nation_passes_only_when_a_post_names_it`,
+  `test_names_the_full_name_of_a_club_outside_the_season_fails`.
+- **F8** — a Polish ending after an apostrophe (`Kane'a`, `Kane’a`) is stripped before matching,
+  the English possessive in posts too; `[name_alternations]` (k→c, t→ci, r→rz, d→dzi, g→dz) with
+  the ending `e`; `test_names_a_polish_genitive_with_an_apostrophe_passes`,
+  `test_names_a_stem_alternation_before_the_locative_ending_passes`.
+- **F9** — `test_a_catalogued_summary_model_builds_a_runtime_with_a_one_attempt_caller` asserts
+  `caller.attempts == 1` and `caller.stop_event is stop`; removing `caller.attempts = 1` fails it.
+- **F10** — `test_a_breaking_card_finishing_after_the_limit_traces_only_its_timeout`; removing
+  `abandoned.set()` fails it.
+- **F11** — the slot row test runs with a corroboration tracer that has a trace ID and asserts
+  every row and score carries it; passing `None` fails it.
+- **F12** — `test_a_slot_line_may_name_another_club_of_the_season` and
+  `test_a_breaking_line_may_name_another_club_of_the_season`; dropping `clubs=` in either
+  `build_slot_alert` or `run_breaking` fails them.
+- Test lines that said "dwa tygodnie" with no 2 in the fixture posts now say "kilka tygodni",
+  because the numbers check now reads Polish number words (F5).
+- The stored lines of every committed run file, checked again with the new checks (no model
+  call): `gpt-6-sol` 1.000, `gemini-3.8-flash` 1.000, `gemini-3.1-flash-lite` 0.967,
+  `gpt-6-luna` 0.828 unchanged; `claude-haiku-5.5` 0.800 → 0.833 and `deepseek-v4.1-flash`
+  0.700 → 0.733 (one `Maguire'a` line each, F8). The winner is unchanged; the run files keep the
+  outcomes recorded at run time.
+
+Verification: `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`
+— ruff clean, 2890 passed.

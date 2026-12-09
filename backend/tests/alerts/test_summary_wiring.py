@@ -9,6 +9,8 @@ from app.alerts.breaking import run_breaking
 from app.alerts.models import Alert, AlertSummary
 from app.alerts.render import load_template
 from app.alerts.service import build_slot_alert, run_slot
+from app.corroboration.runtime import sql_only_runtime
+from app.corroboration.tracing import LangfuseCorroborationTracer
 from tests.alerts.summary.fakes import (
     FakeSummaryWriter,
     RecordingTracer,
@@ -18,10 +20,17 @@ from tests.alerts.summary.fakes import (
 )
 from tests.alerts.test_breaking import NEWS_AT, add_late, minutes, world
 from tests.alerts.test_slots import DIGEST_KEY, REAL, seed, setup
+from tests.corroboration.fakes import FakeLangfuseClient
 from tests.corroboration.helpers import ISAK, NOW, SAKA, add_claim
 
-LINE = "Uraz kostki, przerwa na dwa tygodnie."
+LINE = "Uraz kostki, przerwa na kilka tygodni."
 TEMPLATE = load_template()
+OTHER_CLUB = {"Arsenal": "Newcastle", "Newcastle": "Arsenal"}
+
+
+def other_club_line(item):
+    # names a season club that is not the player's, which only the season's club list allows
+    return f"Uraz kostki przed meczem z {OTHER_CLUB[item.club]}."
 
 
 def summary_rows(db):
@@ -29,13 +38,13 @@ def summary_rows(db):
         return list(session.exec(select(AlertSummary).order_by(AlertSummary.id)).all())
 
 
-def slot_world(db, writer, tracer=None, workers=1):
+def slot_world(db, writer, tracer=None, workers=1, corroboration=None):
     seed(db)
     add_claim(db, 1, SAKA, "out", created_at=NOW - timedelta(hours=3), author="a1")
     add_claim(
         db, 2, ISAK, "doubt", created_at=NOW - timedelta(hours=3), author="a2", mention="Isak"
     )
-    runtime, channel, clock = setup(db, workers=workers)
+    runtime, channel, clock = setup(db, corroboration=corroboration, workers=workers)
     runtime = replace(runtime, summary=summary_runtime(writer, tracer))
     return runtime, channel, clock
 
@@ -84,7 +93,10 @@ def test_slot_summary_runs_in_the_pool_thread_after_corroboration(db):
 def test_slot_alert_records_one_row_per_attempt_with_the_alert_id(db):
     tracer = RecordingTracer()
     writer = FakeSummaryWriter("Uraz kostki, przerwa 9 tygodni.", LINE, LINE)
-    runtime, channel, clock = slot_world(db, writer, tracer)
+    corroboration = sql_only_runtime(
+        "test", LangfuseCorroborationTracer(FakeLangfuseClient(trace_id="corr-trace"))
+    )
+    runtime, channel, clock = slot_world(db, writer, tracer, corroboration=corroboration)
 
     assert run_slot(db, runtime, REAL, 0, clock) == "sent"
 
@@ -105,6 +117,20 @@ def test_slot_alert_records_one_row_per_attempt_with_the_alert_id(db):
     assert rejected.prompt_version.startswith("alert_summary@")
     assert rejected.input_tokens == 10 and rejected.cost_usd == 0.001
     assert channel.calls[0].text.count(LINE) == 2
+    # every attempt joins its player's corroboration trace
+    assert {row.trace_id for row in rows} == {"corr-trace"}
+    assert {score[0] for score in tracer.scores} == {"corr-trace"}
+
+
+def test_a_slot_line_may_name_another_club_of_the_season(db):
+    writer = FakeSummaryWriter(other_club_line, other_club_line)
+    runtime, channel, clock = slot_world(db, writer)
+
+    assert run_slot(db, runtime, REAL, 0, clock) == "sent"
+
+    assert [row.outcome for row in summary_rows(db)] == ["generated", "generated"]
+    assert "przed meczem z Newcastle." in channel.calls[0].text
+    assert "przed meczem z Arsenal." in channel.calls[0].text
 
 
 def test_failing_summaries_still_send_the_alert(db):
@@ -145,6 +171,18 @@ def test_breaking_alert_shows_the_summary_line(db):
     assert (row.outcome, row.attempt, row.line) == ("generated", 1, LINE)
     assert row.trace_id == "span-trace"
     assert [span["name"] for span in tracer.spans] == ["breaking-alert-summary"]
+
+
+def test_a_breaking_line_may_name_another_club_of_the_season(db):
+    runtime, channel, clock = world(db)
+    runtime = replace(runtime, summary=summary_runtime(FakeSummaryWriter(other_club_line)))
+    add_late(db, 2, at=95, finished=97)
+    clock.advance(minutes(8))
+
+    assert run_breaking(db, runtime, REAL, NEWS_AT, clock) == 1
+
+    assert [row.outcome for row in summary_rows(db)] == ["generated"]
+    assert "przed meczem z Newcastle." in channel.calls[0].text
 
 
 def test_breaking_alert_without_a_summary_runtime_is_unchanged(db):

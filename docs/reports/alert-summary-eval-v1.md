@@ -18,6 +18,12 @@ table is generated from the run files in `backend/evals/alert_summary/results/`
 - The checks decide a lot: most rejected lines were a name the posts do not contain, a phrase
   that contradicts the card's category, or a line over 160 characters. Every rejected line is a
   line that would not have been sent.
+- There were two test-split rounds on the same prompt. In the first, with the checks as fixed on
+  the dev split, `openai/gpt-6-sol` scored 0.862 on the checks and failed the rule, and no run was
+  judged; the checks were then widened after reading the test-split rejections and all six runs
+  repeated. By AC26 the step should then have shipped off with the owner deciding; the owner
+  decided after the final review (2026-12-09) to keep `openai/gpt-6-sol` as the default with
+  summaries on. Both rounds are in "Two test-split rounds" below.
 - Model answers are not deterministic and the test split has 30 cards: the same prompt gave
   `openai/gpt-6-luna` 0.966 in one run and 0.828 in another. The ranking of close models is
   weak evidence; the gap between the first model and the three cheap ones is not.
@@ -69,7 +75,32 @@ name and league name of the database found none.
   the schema validated on import. Only lines an alert would show (passed the checks) or leave
   empty are judged.
 
-## Results (test split, prompt `alert_summary@3`, 30 cards)
+## Two test-split rounds
+
+The first round ran the six candidates on the test split with prompt `alert_summary@3` and the
+checks as fixed after the dev split. Its run files were overwritten by the second round
+(`--force`); the numbers below are the first round's printed results, recovered from the
+implementation session's log:
+
+| Model | Checks pass | Rejected by | Empty | p50 / p95 | $ / card | $ / season |
+|---|---|---|---|---|---|---|
+| `openai/gpt-6-sol` | 0.862 | names 3, dates 1 | 1 | 1.27 s / 1.91 s | 0.0039 | 5.70 |
+| `google/gemini-3.8-flash` | 0.967 | category 1 | 0 | 2.07 s / 2.46 s | 0.0014 | 2.10 |
+| `openai/gpt-6-luna` | 0.966 | dates 1 | 1 | 0.86 s / 1.23 s | 0.0002 | 0.28 |
+| `google/gemini-3.1-flash-lite` | 0.933 | dates 1, category 1 | 0 | 0.94 s / 1.33 s | 0.0005 | 0.71 |
+| `anthropic/claude-haiku-5.5` | 0.800 | category 2, names 2, dates 1, form 1 | 0 | 1.09 s / 1.47 s | 0.0003 | 0.41 |
+| `deepseek/deepseek-v4.1-flash` | 0.667 | form 3, names 3, category 2, dates 1; 1 failed call | 0 | 1.20 s / 5.03 s | 0.0007 | 0.98 |
+
+No run of the first round was judged. On the checks alone `openai/gpt-6-sol` failed the 0.95
+threshold, and only `gemini-3.8-flash` and `gpt-6-luna` held it. The implementation then read the
+rejected lines, found correct lines rejected (the abbreviated English day and month names `Nov`
+and `Fri`, nation names, accented names such as `Régis`, the Polish endings `m`, `im`, `go`),
+widened the checks' data, and repeated all six runs on the same prompt. That is a `major`
+deviation from AC26, recorded in PLAN 023: the test split stopped being blind to the checks, and
+the rule's winner changed between the rounds. The owner's decision after the final review keeps
+`openai/gpt-6-sol` as the default with summaries on.
+
+## Results (test split, second round, prompt `alert_summary@3`, 30 cards)
 
 | Model | Checks pass | Rejected by | Empty | p50 / p95 | $ / card | $ / season | Supported | Category agrees | Rightly empty | Inflection errors | Rule |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -144,6 +175,23 @@ does not claim an agreement between the session judge and the owner.
   step would see today. Older cards (GW6-GW9) have no reversed-post role because the template
   did not show one.
 - The checks were widened after seeing the test-split rejections (data only, listed above); the
-  test split is therefore not fully blind to the checks, only to the prompt.
+  test split is therefore not fully blind to the checks, only to the prompt, and the first round
+  had a different outcome (see "Two test-split rounds").
+
+## Checks after the final review
+
+The final review (2026-12-09) tightened and corrected the checks without a new paid run: phrases
+match across any whitespace (a non-breaking space included); a category phrase negated by "nie"
+up to two words before it no longer rejects a line; single and inner quotation marks (‘…’, ‚…’,
+‹…›, »…«) are checked and an empty quote fails; Polish number words (two to twelve, inflected)
+need the number in a post or the flag's news; a word after a colon is a name to check; a nation
+counts only when a post names it, and the full name of an abbreviated club only when that club is
+in the season's team rows; a Polish genitive with an apostrophe (`Kane'a`) and the stem
+alternations before the ending `e` (`Sace`, `Artecie`) match their names. The stored lines of the
+run files, checked again with these checks (deterministic, no model call), give the same pass rate
+for `gpt-6-sol` (1.000), `gemini-3.8-flash` (1.000), `gemini-3.1-flash-lite` (0.967) and
+`gpt-6-luna` (0.828); `claude-haiku-5.5` goes from 0.800 to 0.833 and `deepseek-v4.1-flash` from
+0.700 to 0.733, each by one `Maguire'a` line that is now accepted. The run files keep the outcomes
+recorded at run time; the rule's winner is unchanged.
 - `gemini-3.8-flash`'s latency fails the 4 s limit in one round and passes in the other; it is
   not chosen either way, because its supported share is below 0.95.

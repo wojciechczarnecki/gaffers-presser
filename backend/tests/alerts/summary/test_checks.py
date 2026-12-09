@@ -98,6 +98,35 @@ def test_quotes_a_translated_quote_fails():
 def test_quotes_an_unclosed_quote_fails():
     assert not check_quotes('Trener: "will be out.', ctx("He will be out"))
     assert not check_quotes("Trener: „will be out.", ctx("He will be out"))
+    assert not check_quotes("Trener: ‘will be out.", ctx("He will be out"))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Trener: ‘will be out’.",
+        "Trener: ‚will be out’.",
+        "Trener: ‹will be out›.",
+        "Trener: »will be out«.",
+    ],
+)
+def test_quotes_single_and_inner_quote_styles_are_checked_against_the_posts(line):
+    assert check_quotes(line, ctx("He will be out for two weeks"))
+    assert not check_quotes(line, ctx("He is fine"))
+
+
+def test_quotes_a_translated_quote_in_single_marks_fails():
+    context = ctx("Arteta: Saka will miss a month")
+    assert not check_quotes("Arteta: ‘Saka nie zagra przez miesiąc’.", context)
+
+
+def test_quotes_an_empty_quoted_span_fails():
+    assert not check_quotes('Trener: "".', ctx("He will be out"))
+    assert not check_quotes("Trener: „ ”.", ctx("He will be out"))
+
+
+def test_quotes_an_apostrophe_inside_a_word_is_not_a_quote():
+    assert check_quotes("Pauza Kane’a potwierdzona.", ctx("Kane is out"))
 
 
 # numbers
@@ -141,6 +170,23 @@ def test_numbers_a_number_found_nowhere_fails():
 
 def test_numbers_a_line_without_numbers_passes():
     assert check_numbers("Wypada.", ctx())
+
+
+def test_numbers_a_polish_number_word_needs_the_number_in_a_post():
+    assert not check_numbers("Saka wypada na cztery tygodnie.", ctx("Out for 2-3 weeks"))
+    assert check_numbers("Saka wypada na dwa-trzy tygodnie.", ctx("Out for 2-3 weeks"))
+    assert check_numbers("Saka wypada na trzy tygodnie.", ctx("Out for three weeks"))
+    assert check_numbers("Pauza dwóch tygodni.", ctx("He misses 2 games"))
+    assert not check_numbers("Pauza dwóch tygodni.", ctx("He misses a few games"))
+
+
+def test_numbers_a_polish_number_word_in_a_polish_post_passes():
+    assert check_numbers("Wypada na pięć tygodni.", ctx("Wypada na pięć tygodni"))
+
+
+def test_numbers_a_word_containing_a_number_word_is_not_a_number():
+    assert check_numbers("Wraca do pierwszej jedenastki.", ctx("He starts"))
+    assert check_numbers("Porro jest jednym ze znaków zapytania.", ctx("Porro a doubt"))
 
 
 # dates
@@ -193,8 +239,10 @@ def test_names_the_first_word_and_the_first_word_of_a_sentence_are_not_checked()
     assert check_names("Kowalski wypada. Nowak też.", ctx("Out"))
 
 
-def test_names_a_word_after_a_colon_counts_as_a_sentence_start():
-    assert check_names("Trener: Nowak potwierdził.", ctx("Out"))
+def test_names_a_word_after_a_colon_is_checked():
+    assert not check_names("Trener: Nowak potwierdził.", ctx("Out"))
+    assert not check_names("Arteta: Rice też wypada.", ctx("Arteta: Salah is out"))
+    assert check_names("Arteta: Salah wypada.", ctx("Arteta: Salah is out"))
 
 
 def test_names_a_name_in_a_post_passes_with_a_polish_ending():
@@ -209,8 +257,14 @@ def test_names_the_players_club_and_another_season_club_pass():
 
 
 def test_names_the_full_name_of_an_abbreviated_club_passes_with_a_polish_ending():
-    assert check_names("Pauza przed meczem Manchesteru United.", ctx("Out"))
-    assert check_names("Pauza po meczu z Tottenhamem Hotspur.", ctx("Out"))
+    clubs = frozenset({"Liverpool", "Man Utd", "Spurs"})
+    assert check_names("Pauza przed meczem Manchesteru United.", ctx("Out", clubs=clubs))
+    assert check_names("Pauza po meczu z Tottenhamem Hotspur.", ctx("Out", clubs=clubs))
+
+
+def test_names_the_full_name_of_a_club_outside_the_season_fails():
+    assert not check_names("Pauza po meczu z Tottenhamem.", ctx("Out"))
+    assert not check_names("Pauza po meczu z Leicester.", ctx("Out"))
 
 
 def test_names_a_competition_name_passes():
@@ -223,10 +277,30 @@ def test_names_a_name_matches_with_or_without_accents():
     assert not check_names("Pauza, mówi Rodri.", ctx("Régis says he is out"))
 
 
-def test_names_the_polish_instrumental_and_a_nation_pass():
+def test_names_the_polish_instrumental_passes():
     assert check_names("Pauza, wraca z Calafiorim.", ctx("Calafiori is out"))
     assert check_names("Pauza, mówi o Ezego.", ctx("Eze is out"))
-    assert check_names("Pauza po meczu kadry Anglii.", ctx("Out"))
+
+
+def test_names_a_nation_passes_only_when_a_post_names_it():
+    assert check_names("Pauza po meczu kadry Anglii.", ctx("Hurt on England duty"))
+    assert check_names("Wycofany z kadry, Niemiec nie powoła.", ctx("Germany withdrew him"))
+    assert check_names("Pauza po meczu Brazylii.", ctx("Hurt for Brazil"))
+    assert not check_names("Saka wycofany z kadry, Brazylia go nie powoła.", ctx("Out"))
+    assert not check_names("Pauza po meczu kadry Anglii.", ctx("Out"))
+
+
+def test_names_a_polish_genitive_with_an_apostrophe_passes():
+    assert check_names("Pauza Kane'a potwierdzona.", ctx("Kane is out"))
+    assert check_names("Pauza Kane’a potwierdzona.", ctx("Kane's ankle"))
+    assert not check_names("Pauza Kane'a potwierdzona.", ctx("Salah is out"))
+
+
+def test_names_a_stem_alternation_before_the_locative_ending_passes():
+    assert check_names("Mówi się o Sace.", ctx("Saka is out"))
+    assert check_names("Pisano o Artecie.", ctx("Arteta said"))
+    assert check_names("Pisano o Oldze.", ctx("Olga said"))
+    assert not check_names("Pisano o Sace.", ctx("Salah is out"))
 
 
 def test_names_the_player_name_passes():
@@ -274,6 +348,31 @@ def test_category_the_same_phrase_passes_on_a_category_it_does_not_contradict():
 def test_category_ignores_case_and_matches_whole_words():
     assert not check_category("ZAGRA OD PIERWSZEJ MINUTY.", ctx(event_type="out"))
     assert check_category("Wypada na dwa tygodnie.", ctx(event_type="out"))
+
+
+@pytest.mark.parametrize("space", ["\u00a0", "  ", "\t"])
+def test_category_matches_across_any_whitespace(space):
+    line = f"Saka gotowy{space}do gry."
+    assert not check_category(line, ctx(event_type="out"))
+
+
+@pytest.mark.parametrize(
+    ("event", "line"),
+    [
+        ("out", "Saka nie będzie gotowy do gry."),
+        ("out", "Saka nie wraca do składu."),
+        ("out", "Saka nie zagra od pierwszej minuty."),
+        ("available", "Saka nie jest wykluczony."),
+        ("doubt", "Saka nie jest zdrowy."),
+    ],
+)
+def test_category_a_negated_phrase_agrees_with_the_card(event, line):
+    assert check_category(line, ctx(event_type=event))
+
+
+def test_category_a_negation_far_before_the_phrase_does_not_count():
+    assert not check_category("Nie pauzuje i wraca, już gotowy do gry.", ctx(event_type="out"))
+    assert not check_category("Saka na pewno nie zagra.", ctx(event_type="available"))
 
 
 # glossary

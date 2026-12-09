@@ -358,7 +358,7 @@ def test_preview_shows_summaries_when_on(db):
 
     preview_world(db)
     before = row_counts(db)
-    line = "Uraz kostki, przerwa na dwa tygodnie."
+    line = "Uraz kostki, przerwa na kilka tygodni."
     tracer = RecordingTracer()
     on = invoke(
         db,

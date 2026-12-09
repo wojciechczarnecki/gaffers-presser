@@ -10,18 +10,20 @@ metrics:
   started_at: 2026-12-09T09:10
   plan_steps: 19
   plan_changes: 7
-  escalations: 0
+  escalations: 1
   escalations_permission: 0
   escalations_tooling: 0
   plan_review_blockers: 0
   plan_review_majors: 2
   implement_steps: 19
   implement_iterations: 5
-  deviations_minor: 6
-  deviations_major: 0
+  deviations_minor: 5
+  deviations_major: 1
   final_review_blockers: 1
   final_review_worth_fixing: 11
   final_review_nits: 5
+  findings_accepted: 12
+  findings_rejected: 5
 ---
 
 # SPEC 023 — LLM-written per-player alert summary

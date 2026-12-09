@@ -3,6 +3,7 @@ import threading
 import pytest
 import typer
 
+from app.alerts.summary import runtime as summary_runtime_module
 from app.alerts.summary.service import SummaryRuntime
 from tests.worker.test_cli import (  # noqa: F401
     _alert_environment,
@@ -41,6 +42,15 @@ def test_a_catalogued_summary_model_builds_a_runtime_with_a_one_attempt_caller(
     )
     _all_features(monkeypatch)
 
+    callers = []
+    build_writer = summary_runtime_module.build_summary_writer
+
+    def recording_writer(caller):
+        callers.append(caller)
+        return build_writer(caller)
+
+    monkeypatch.setattr(summary_runtime_module, "build_summary_writer", recording_writer)
+
     deps = worker_cli._deps_from_settings()
     stop = threading.Event()
     runtime = deps.alerts.make_summary(stop)
@@ -48,6 +58,10 @@ def test_a_catalogued_summary_model_builds_a_runtime_with_a_one_attempt_caller(
     assert isinstance(runtime, SummaryRuntime)
     assert runtime.model == "google/gemini-3.1-flash-lite"
     assert runtime.stop_event is stop
+    # the slot retry is the service's own fresh call: the caller itself never backs off and retries
+    (caller,) = callers
+    assert caller.attempts == 1
+    assert caller.stop_event is stop
 
 
 def test_an_uncatalogued_summary_model_is_ignored_while_alerts_are_off(monkeypatch, tmp_path):
