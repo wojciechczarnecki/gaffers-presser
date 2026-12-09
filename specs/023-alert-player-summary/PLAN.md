@@ -321,7 +321,7 @@ Supported share = supported ÷ all judged claims of the run.
       ignored); `run_checks` order is `form, quotes, numbers, dates, names, category, glossary`.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_checks.py` `iterations: 0`
 
-- [ ] 5. Card input, prompt and writer step — files: `backend/app/alerts/summary/card.py`,
+- [x] 5. Card input, prompt and writer step — files: `backend/app/alerts/summary/card.py`,
       `backend/app/alerts/summary/writer.py`, `backend/app/content/prompts/alert_summary.md`,
       `backend/tests/alerts/summary/test_card.py`, `backend/tests/alerts/summary/test_writer.py`,
       `backend/tests/alerts/test_no_polish_literals.py` (new, the presser guard applied to
@@ -335,7 +335,7 @@ Supported share = supported ÷ all judged claims of the run.
       (DB test). `test_prompt_has_a_version_and_the_input_holds_the_glossary`;
       the writer with a fake chat model returns the parsed `SummaryDraft` (an empty line
       allowed). The Polish-literal guard passes for every file under `app/alerts/`.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary tests/alerts/test_no_polish_literals.py tests/test_module_boundaries.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary tests/alerts/test_no_polish_literals.py tests/test_module_boundaries.py` `iterations: 0`
 
 - [ ] 6. Summary setting and model resolution — files: `backend/app/alerts/summary/config.py`,
       `backend/app/alerts/summary/tracing.py`, `backend/tests/alerts/summary/test_config.py`,

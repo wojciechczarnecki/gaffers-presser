@@ -125,11 +125,11 @@ def _reference_words(context: CheckContext) -> set[str]:
     return {word.casefold() for text in texts for word in _WORD.findall(text) if word[0] != "@"}
 
 
-def _matches(word: str, reference: set[str], endings: list[str]) -> bool:
+def _matches(word: str, reference: set[str], endings: list[str], vowels: str) -> bool:
     for base in reference:
         if word == base:
             return True
-        for stem in {base, base[:-1] if base[-1:] in "aeiouyąę" else base}:
+        for stem in {base, base[:-1] if base[-1:] in vowels else base}:
             if len(stem) >= 3 and word.startswith(stem) and word[len(stem) :] in endings:
                 return True
     return False
@@ -151,7 +151,9 @@ def check_names(line: str, context: CheckContext) -> bool:
         before = line[: found.start()].rstrip()
         if (before and before[-1] not in _SENTENCE_END) and word[0].isupper():
             folded = word.casefold()
-            if folded not in allowed and not _matches(folded, reference, content["name_endings"]):
+            if folded not in allowed and not _matches(
+                folded, reference, content["name_endings"], content["name_vowels"]
+            ):
                 return False
     return True
 

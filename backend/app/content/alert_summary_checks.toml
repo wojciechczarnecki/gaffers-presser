@@ -9,6 +9,9 @@ allowed_names = ["FPL", "GW"]
 # Polish case endings a name may take after its stem (the names check).
 name_endings = ["a", "u", "owi", "em", "ie", "y", "i", "ą", "ę", "o", "ów", "om", "ami", "ach", "iem", "ego", "emu"]
 
+# Vowels a name may lose before a case ending ("Arteta" -> "Artety").
+name_vowels = "aeiouyąę"
+
 # English number words a post may use for a digit in the line.
 [number_words]
 one = 1
