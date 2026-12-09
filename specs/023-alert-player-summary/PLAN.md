@@ -449,7 +449,7 @@ Supported share = supported ÷ all judged claims of the run.
       (`check-set` loads the set and prints the composition; it fails on a split below 12 dev
       or 25 test cases or a category with no case in the test split) `iterations: 0`
 
-- [ ] 13. Evaluation runner and metrics — files: `backend/app/alerts/evaluation/runner.py`,
+- [x] 13. Evaluation runner and metrics — files: `backend/app/alerts/evaluation/runner.py`,
       `backend/app/alerts/evaluation/cli.py`, `backend/tests/alerts/evaluation/test_runner.py`.
       `evaluate --split dev|test --model M [--output] [--force]` writes one run file through
       `eval_results` (`make_header` with set version `v1`, model, prompt version, reasoning
@@ -458,7 +458,7 @@ Supported share = supported ÷ all judged claims of the run.
       p50/p95 latency, cost per card and per season. Tests first with a fake writer: the totals
       for a hand-made set of outcomes (pass-rate denominator = non-empty lines + failed calls),
       the header fields, the overwrite guard, the per-season cost from `meta.json`.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/evaluation/test_runner.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/evaluation/test_runner.py` `iterations: 0`
 
 - [ ] 14. Session-judge schema, judge prompt, export and import — files:
       `scripts/session_judge.sh`, `backend/tests/test_session_judge.py`,
