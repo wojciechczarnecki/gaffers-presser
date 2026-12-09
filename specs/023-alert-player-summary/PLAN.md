@@ -278,7 +278,7 @@ Supported share = supported ÷ all judged claims of the run.
       TOML from Appendix A (meaning in English, as in the table; source as in the table).
       Automatic verification: `cd backend && uv run pytest -q tests/content/test_alert_glossary.py` `iterations: 0`
 
-- [ ] 2. Shared LLM plumbing: one-attempt caller, request timeout, tracing into a given trace and
+- [x] 2. Shared LLM plumbing: one-attempt caller, request timeout, tracing into a given trace and
       scores — files: `backend/app/llm/structured.py`, `backend/app/llm/chat.py`,
       `backend/app/llm/tracing.py`, `backend/tests/llm/test_structured.py`,
       `backend/tests/llm/test_providers.py`, `backend/tests/llm/test_tracing.py` (new),
@@ -291,7 +291,7 @@ Supported share = supported ÷ all judged claims of the run.
       `create_score(trace_id=…, name=…, value=…, data_type="CATEGORICAL", comment=…)`; a client
       that raises in `create_score` is logged by class name and swallowed; the null tracer's
       `score` is a no-op. Use a `MagicMock` Langfuse client.
-      Automatic verification: `cd backend && uv run pytest -q tests/llm tests/corroboration tests/retrieval tests/presser`
+      Automatic verification: `cd backend && uv run pytest -q tests/llm tests/corroboration tests/retrieval tests/presser` `iterations: 0`
 
 - [ ] 3. Checks, part 1: form, quotes, numbers, dates — files:
       `backend/app/alerts/summary/__init__.py`, `backend/app/alerts/summary/checks.py`,

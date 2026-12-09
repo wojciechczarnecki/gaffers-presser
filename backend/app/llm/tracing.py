@@ -59,7 +59,10 @@ class GenerationTracer(Protocol):
         cost_usd: float | None,
         latency_seconds: float | None = None,
         error_class: str | None = None,
+        trace_id: str | None = None,
     ) -> None: ...
+
+    def score(self, trace_id: str, name: str, value: str, comment: str) -> None: ...
 
     def flush(self) -> None: ...
 
@@ -82,6 +85,9 @@ class NullGenerationTracer:
         yield NULL_SPAN
 
     def generation(self, **_: Any) -> None:
+        return None
+
+    def score(self, trace_id: str, name: str, value: str, comment: str) -> None:
         return None
 
     def flush(self) -> None:
@@ -159,6 +165,7 @@ class LangfuseGenerationTracer:
         cost_usd: float | None,
         latency_seconds: float | None = None,
         error_class: str | None = None,
+        trace_id: str | None = None,
     ) -> None:
         usage_details = None
         if usage is not None and usage.input_tokens is not None:
@@ -166,6 +173,8 @@ class LangfuseGenerationTracer:
         extra: dict[str, Any] = {}
         if latency_seconds is not None:
             extra["metadata"] = {"latency_seconds": latency_seconds}
+        if trace_id is not None:
+            extra["trace_context"] = {"trace_id": trace_id}
         try:
             self._client.start_observation(
                 name=self._generation_name,
@@ -179,6 +188,18 @@ class LangfuseGenerationTracer:
                 status_message=error_class,
                 **extra,
             ).end()
+        except Exception as exc:
+            self._failed(exc)
+
+    def score(self, trace_id: str, name: str, value: str, comment: str) -> None:
+        try:
+            self._client.create_score(
+                trace_id=trace_id,
+                name=name,
+                value=value,
+                data_type="CATEGORICAL",
+                comment=comment,
+            )
         except Exception as exc:
             self._failed(exc)
 

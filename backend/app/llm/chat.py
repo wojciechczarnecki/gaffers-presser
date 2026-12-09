@@ -134,14 +134,18 @@ class ChatModelSpec:
     settings: ModelSettings | None = None
 
 
-def build_chat_model(config: LlmConfig, temperature: float = 0.0) -> ChatModelSpec:
+def build_chat_model(
+    config: LlmConfig,
+    temperature: float = 0.0,
+    timeout_milliseconds: int = _REQUEST_TIMEOUT_MILLISECONDS,
+) -> ChatModelSpec:
     # The `models` list shares one request's parameters between the primary and the fallback,
     # so the fallback runs at the primary's reasoning level and `temperature` is sent only
     # when both rows allow it.
     kwargs: dict[str, Any] = {
         "model": config.model,
         "api_key": config.api_key,
-        "timeout": _REQUEST_TIMEOUT_MILLISECONDS,
+        "timeout": timeout_milliseconds,
         "max_retries": 0,
         "reasoning": {"effort": config.settings.reasoning_effort},
         "openrouter_provider": {"require_parameters": True},

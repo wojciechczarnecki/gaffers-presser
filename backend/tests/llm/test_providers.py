@@ -112,3 +112,8 @@ def test_pair_temperature_only_when_both_allow():
     for row, fallback_row in ((_row(), _row(temperature=False)), (_row(temperature=False), _row())):
         config = _config(row=row, fallback="b/f", fallback_row=fallback_row)
         assert "temperature" not in build_chat_model(config).chat_model._default_params
+
+
+def test_the_request_timeout_can_be_shortened():
+    chat_model = build_chat_model(_config(), timeout_milliseconds=10_000).chat_model
+    assert chat_model.request_timeout == 10_000
