@@ -380,7 +380,7 @@ Supported share = supported ÷ all judged claims of the run.
       makes no call.
       Automatic verification: `cd backend && uv run pytest -q tests/alerts/summary/test_service.py` `iterations: 0`
 
-- [ ] 9. The line on the card — files: `backend/app/alerts/render.py`,
+- [x] 9. The line on the card — files: `backend/app/alerts/render.py`,
       `backend/app/content/alert_email.toml`, `backend/tests/alerts/test_render.py`. Tests first:
       `test_summary_line_sits_under_the_player_line_in_all_three_parts` (plain text: the line
       right after the player line and before the grade line; WhatsApp text inside the `wa.me`
@@ -388,7 +388,7 @@ Supported share = supported ÷ all judged claims of the run.
       `<div>`s); `test_rejected_failed_or_empty_summary_renders_as_without_summary` (title, text
       and HTML equal to `summary=None` for outcomes `empty`, `rejected`, `failed`, `timeout`);
       `test_empty_summary_shows_no_line`; the existing render tests unchanged and green.
-      Automatic verification: `cd backend && uv run pytest -q tests/alerts/test_render.py`
+      Automatic verification: `cd backend && uv run pytest -q tests/alerts/test_render.py` `iterations: 0`
 
 - [ ] 10. Wire summaries into slot and breaking alerts and store the attempts — files:
       `backend/app/alerts/service.py`, `backend/app/alerts/breaking.py`,

@@ -67,6 +67,7 @@ class Card:
     reversed_flag: str | None
     notes: tuple[str, ...]
     fresh: bool
+    summary: str | None = None
 
     @property
     def accounts(self) -> int:
@@ -141,6 +142,7 @@ def _card(
         reversed_flag=reversed_flag,
         notes=tuple(notes),
         fresh=fresh,
+        summary=(report.summary.line or None) if report.summary is not None else None,
     )
 
 
@@ -261,6 +263,8 @@ def _render_text(
                     event=template["category"][event],
                 )
             )
+            if card.summary:
+                lines.append(texts["card_summary"].format(line=card.summary))
             lines.append(card.details)
             lines.extend(_reversal_lines(template, card))
             lines.extend(card.notes)
@@ -330,6 +334,13 @@ def _render_card(template: Mapping[str, Any], card: Card) -> str:
         name=escape(player.web_name),
         club=escape(player.team_name or ""),
         event=escape(template["category"][card.event]),
+        card_summary=(
+            html["card_summary"].format(
+                line=escape(card.summary), text_color=template["palette"]["base"]["text"]
+            )
+            if card.summary
+            else ""
+        ),
         details=escape(card.details),
         notes=_reversal_html(template, card)
         + "".join(html["note"].format(text=escape(note)) for note in card.notes),
