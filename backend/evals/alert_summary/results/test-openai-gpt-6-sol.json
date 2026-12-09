@@ -1,8 +1,8 @@
 {
   "model": "openai/gpt-6-sol",
   "prompt_version": "alert_summary@3",
-  "judge_model": null,
-  "judge_prompt_version": null,
+  "judge_model": "claude-opus-5-5 (Claude Code session)",
+  "judge_prompt_version": "alert_summary_judge@1",
   "split": "test",
   "date": "2026-12-09T08:56:38.269572+00:00",
   "cards_per_gameweek": 38.625,
@@ -17,7 +17,29 @@
       "cost_usd": 0.004128,
       "latency_seconds": 1.821168858999954,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Caicedo opuścił część treningów przez dyskomfort",
+            "label": "supported"
+          },
+          {
+            "claim": "dyskomfort pojawił się po ostatnim meczu",
+            "label": "supported"
+          },
+          {
+            "claim": "trener zapowiada sprawdzenie go jutro",
+            "label": "supported"
+          },
+          {
+            "claim": "@DavesFPL zakłada, że Caicedo będzie OK",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-32-2117628917171241141",
@@ -29,7 +51,25 @@
       "cost_usd": 0.0035740000000000004,
       "latency_seconds": 1.2274521800000002,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "według @BenDinnery Cash jest dostępny",
+            "label": "supported"
+          },
+          {
+            "claim": "mimo pauzy w rozgrywkach krajowych",
+            "label": "supported"
+          },
+          {
+            "claim": "flaga FPL wskazuje zawieszenie do 21 listopada",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-346-2118645212767813691",
@@ -41,7 +81,29 @@
       "cost_usd": 0.004574,
       "latency_seconds": 1.5182733880001251,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Calvert-Lewin jest w kadrze Anglii",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPL_Harry oczekuje jego gry w GW10",
+            "label": "supported"
+          },
+          {
+            "claim": "Farke mówił o problemie ze stopą",
+            "label": "supported"
+          },
+          {
+            "claim": "Farke liczył na powrót do treningów",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-415-2118728931092373803",
@@ -53,7 +115,21 @@
       "cost_usd": 0.0032839999999999996,
       "latency_seconds": 1.343937933000234,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "W przewidywanym składzie @Jasper_Dunning",
+            "label": "supported"
+          },
+          {
+            "claim": "Dorgu może znaleźć się na ławce",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-418-2118728931092373803",
@@ -65,7 +141,25 @@
       "cost_usd": 0.0040019999999999995,
       "latency_seconds": 1.5259378099999594,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@Jasper_Dunning podał, że Maguire zszedł ze skurczami przeciw Romie",
+            "label": "supported"
+          },
+          {
+            "claim": "@BenDinnery zauważył, że Carrick nie wspomniał o Maguirze",
+            "label": "supported"
+          },
+          {
+            "claim": "Maguire utykał po zejściu",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-423-2118704644826280108",
@@ -77,7 +171,17 @@
       "cost_usd": 0.0032,
       "latency_seconds": 1.3736752280001383,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według @FFScout Luke Shaw najpewniej znów opuści mecz",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-499-2118709969432568000",
@@ -89,7 +193,21 @@
       "cost_usd": 0.0035580000000000004,
       "latency_seconds": 1.592685253000127,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@moshebenabu uważa Porro za znak zapytania w przewidywanej jedenastce Spurs na GW10",
+            "label": "supported"
+          },
+          {
+            "claim": "wpis @FFScout dotyczy Chelsea, nie Porro",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 2
+      }
     },
     {
       "case_id": "gw10-532-2118710984835571941",
@@ -101,7 +219,21 @@
       "cost_usd": 0.003562,
       "latency_seconds": 1.2482043270001668,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Ballard opuścił mecz Ligi Europy z powodu urazu",
+            "label": "supported"
+          },
+          {
+            "claim": "celuje w powrót około połowy grudnia",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-6-2118610500871492079",
@@ -113,7 +245,29 @@
       "cost_usd": 0.005478,
       "latency_seconds": 1.5225995619998685,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Saliba wrócił do treningów",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPLMeerkat wskazuje brak minut w środku tygodnia",
+            "label": "supported"
+          },
+          {
+            "claim": "Arteta mówi, że Saliba jest w kadrze",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPL__Raptor typuje pierwszy start w GW14",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw10-8-2118055505713103040",
@@ -125,7 +279,25 @@
       "cost_usd": 0.0036019999999999997,
       "latency_seconds": 1.3321990879999248,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@FPL_Harry widzi Calafioriego w składzie Arsenalu",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPL_Harry rozważa Calafioriego na kapitana",
+            "label": "supported"
+          },
+          {
+            "claim": "@FFScout podaje później, że Calafiori odpoczywa",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-106-2125966540113662057",
@@ -137,7 +309,25 @@
       "cost_usd": 0.0039380000000000005,
       "latency_seconds": 1.3128029879999303,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@FFScout podaje, że Thiago odbywa 2. mecz z 3-meczowego zawieszenia",
+            "label": "supported"
+          },
+          {
+            "claim": "@BenDinnery podaje, że Thiago odbywa 2. mecz z 3-meczowego zawieszenia",
+            "label": "supported"
+          },
+          {
+            "claim": "wpis @FPLMattW jest sprzeczny, ale bez szczegółów",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": false,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-12-2126347180302618765",
@@ -149,7 +339,25 @@
       "cost_usd": 0.003966,
       "latency_seconds": 1.5268315220000659,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Arteta mówił, że Saka trenuje",
+            "label": "supported"
+          },
+          {
+            "claim": "@TomCantonMedia uznaje słowa Artety za żart",
+            "label": "supported"
+          },
+          {
+            "claim": "Saka nie wrócił jeszcze do pełnych treningów po urazie",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-159-2125961328858730588",
@@ -161,7 +369,29 @@
       "cost_usd": 0.003746,
       "latency_seconds": 1.6647891279999385,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Alonso potwierdził, że Caicedo trenował w tym tygodniu",
+            "label": "supported"
+          },
+          {
+            "claim": "Caicedo będzie do dyspozycji jutro (wg Alonso)",
+            "label": "supported"
+          },
+          {
+            "claim": "flaga FPL wskazuje uraz pleców",
+            "label": "supported"
+          },
+          {
+            "claim": "flaga FPL wskazuje 75% szans na grę",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-229-2125173188950687762",
@@ -173,7 +403,21 @@
       "cost_usd": 0.003164,
       "latency_seconds": 1.2236574449998443,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Tarkowski pauzuje przez 3 mecze",
+            "label": "supported"
+          },
+          {
+            "claim": "po czerwonej kartce w meczu z Brentford",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 1
+      }
     },
     {
       "case_id": "gw12-229-2126318272790331704",
@@ -185,7 +429,25 @@
       "cost_usd": 0.003718,
       "latency_seconds": 1.2241577730001154,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Tarkowski pauzuje 3 mecze",
+            "label": "supported"
+          },
+          {
+            "claim": "zawieszenie po czerwonej kartce w meczu z Brentford",
+            "label": "supported"
+          },
+          {
+            "claim": "@BenDinnery podaje, że derby będą pierwszym meczem zawieszenia",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 1
+      }
     },
     {
       "case_id": "gw12-423-2126341671017496579",
@@ -197,7 +459,17 @@
       "cost_usd": 0.003306,
       "latency_seconds": 1.0161762019997695,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@Jasper_Dunning przewiduje, że Shaw wejdzie z ławki i dostanie minuty",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-449-2126328835918397911",
@@ -209,7 +481,25 @@
       "cost_usd": 0.003804,
       "latency_seconds": 1.399771292999958,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Hall trenował w tym tygodniu",
+            "label": "supported"
+          },
+          {
+            "claim": "po obawach o uraz w meczu z Arsenalem",
+            "label": "supported"
+          },
+          {
+            "claim": "@FFScout podaje, że chodziło o skurcz",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-557-2126228072621887550",
@@ -221,7 +511,21 @@
       "cost_usd": 0.0033940000000000003,
       "latency_seconds": 1.6625598270002229,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@NBIexcl przewiduje Tzolisa na ławce",
+            "label": "supported"
+          },
+          {
+            "claim": "ze względu na formę stawia na Eze w wyjściowym składzie",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw12-6-2126228072621887550",
@@ -233,7 +537,29 @@
       "cost_usd": 0.003858,
       "latency_seconds": 2.0606818559999738,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Saliba nie grał w środku tygodnia",
+            "label": "supported"
+          },
+          {
+            "claim": "@NBIexcl typuje Salibę w wyjściowym składzie",
+            "label": "contradicted"
+          },
+          {
+            "claim": "@Jaspal_Johal przewiduje, że Saliba nie wyjdzie od początku",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPL_Harry przewiduje, że Saliba nie wyjdzie od początku",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-1-2127394798747165082",
@@ -245,7 +571,12 @@
       "cost_usd": 0.002958,
       "latency_seconds": 0.9589222730000984,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [],
+        "category_agrees": true,
+        "empty_right": true,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-130-2127701058914771230",
@@ -257,7 +588,29 @@
       "cost_usd": 0.004364,
       "latency_seconds": 1.4990769420001016,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Wieffer ma szansę zagrać z Bournemouth",
+            "label": "supported"
+          },
+          {
+            "claim": "po urazie kostki",
+            "label": "supported"
+          },
+          {
+            "claim": "Hurzeler mówi tylko, że ma taką nadzieję",
+            "label": "supported"
+          },
+          {
+            "claim": "doniesienia różnią się od statusu na karcie",
+            "label": "unsupported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-366-2127780131540234472",
@@ -269,7 +622,21 @@
       "cost_usd": 0.004824,
       "latency_seconds": 1.435624665999967,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Wirtz typowany do wyjściowego składu Liverpoolu na mecz z Sunderlandem",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPL__Lad uważa, że Wirtz znów zagra od początku",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-379-2127780131540234472",
@@ -281,7 +648,25 @@
       "cost_usd": 0.00466,
       "latency_seconds": 1.5304905530001633,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "W przewidywaniach Koumas ma przewagę nad Isakiem 4 do 3",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPL__Lad typuje Isaka na ławkę",
+            "label": "supported"
+          },
+          {
+            "claim": "bo Isak wyglądał na zmęczonego pod koniec meczu z Evertonem",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-399-2127712267185885631",
@@ -293,7 +678,25 @@
       "cost_usd": 0.00372,
       "latency_seconds": 1.3522477280002931,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Cherki jest w grze o skład na mecz z Leeds",
+            "label": "supported"
+          },
+          {
+            "claim": "Maresca chwalił jego trening",
+            "label": "supported"
+          },
+          {
+            "claim": "@FFScout przypomina, że Cherki został wcześniej pominięty za słabe treningi",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-426-2127779810432930172",
@@ -305,7 +708,17 @@
       "cost_usd": 0.003316,
       "latency_seconds": 1.141219068999817,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@Jasper_Dunning daje Fernandesowi 90% szans na grę w pierwszym składzie w GW13",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-541-2127402954512556399",
@@ -317,7 +730,21 @@
       "cost_usd": 0.003968,
       "latency_seconds": 1.344515188999594,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Meunier pauzuje po czerwonej kartce w meczu ze Spurs",
+            "label": "supported"
+          },
+          {
+            "claim": "na pewno opuści najbliższy mecz Sunderlandu",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-544-2127402954512556399",
@@ -329,7 +756,21 @@
       "cost_usd": 0.003594,
       "latency_seconds": 1.4921393499998885,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Le Bris mówi, że Xhaka ma dziś rezonans (MRI)",
+            "label": "supported"
+          },
+          {
+            "claim": "na powrót Xhaki trzeba będzie poczekać dłużej (słowa Le Brisa)",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw13-8-2127454952863707268",
@@ -341,7 +782,25 @@
       "cost_usd": 0.0052640000000000004,
       "latency_seconds": 1.5338720190002277,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@Zeszlo_fantasy typuje Calafioriego do pierwszego składu z Brentford",
+            "label": "supported"
+          },
+          {
+            "claim": "Calafiori zagrał 45 minut z City",
+            "label": "supported"
+          },
+          {
+            "claim": "@LetsTalk_FPL nie uważa tego za pewne",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw14-165-2128852308620456089",
@@ -353,7 +812,25 @@
       "cost_usd": 0.0036940000000000002,
       "latency_seconds": 1.5259980860000724,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Xabi Alonso potwierdził, że João Pedro nadal jest niedostępny",
+            "label": "supported"
+          },
+          {
+            "claim": "João Pedro ponownie opuści mecz",
+            "label": "supported"
+          },
+          {
+            "claim": "@CFCDaily podaje, że João Pedro nie zagra jutro",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     },
     {
       "case_id": "gw14-8-2129146630826078354",
@@ -365,7 +842,21 @@
       "cost_usd": 0.00455,
       "latency_seconds": 1.35184572199978,
       "error_class": null,
-      "verdict": null
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@thefplbois przewiduje występ Calafioriego w GW14",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPLMeerkat umieszcza Calafioriego w przewidywanym wyjściowym składzie Arsenalu",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
     }
   ],
   "totals": {
@@ -381,19 +872,19 @@
     "p95_latency_seconds": 1.821168858999954,
     "cost_per_card_usd": 0.0038922666666666664,
     "cost_per_season_usd": 5.7128744,
-    "judged": 0,
-    "supported_share": null,
-    "contradicted_claims": null,
-    "category_agreement": null,
-    "empty_right_share": null,
-    "inflection_errors": null
+    "judged": 30,
+    "supported_share": 0.9743589743589743,
+    "contradicted_claims": 1,
+    "category_agreement": 0.9655172413793104,
+    "empty_right_share": 1.0,
+    "inflection_errors": 4
   },
   "header": {
     "set_version": "v1",
     "model": "openai/gpt-6-sol",
     "prompt_version": "alert_summary@3",
     "reasoning_effort": "none",
-    "judge": null,
+    "judge": "claude-opus-5-5 (Claude Code session)",
     "date": "2026-12-09T08:57:21.061372+00:00",
     "git_commit": "f7852e3e2f9361206f89c1d771aa4735b0531bbd",
     "git_dirty": true

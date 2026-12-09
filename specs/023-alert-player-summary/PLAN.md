@@ -499,7 +499,7 @@ Supported share = supported ÷ all judged claims of the run.
       (lists six runs with one prompt version, their pass rates, p95 latencies and costs, and
       the three chosen for the judge: best check pass rate, ties by p95 latency) `iterations: 1`
 
-- [ ] 17. Session judge on the three best runs — files:
+- [x] 17. Session judge on the three best runs — files:
       `backend/evals/alert_summary/results/test-*.json` (verdicts imported). Blind export of the
       three runs to `$SCRATCH/judge/A|B|C/inputs` (mapping kept outside), judge 3 inputs first
       with `../scripts/session_judge.sh $SCRATCH/judge/A 3 opus alert_summary`, read the
@@ -508,7 +508,7 @@ Supported share = supported ÷ all judged claims of the run.
       with `--judge-model "claude-opus-5-5 (Claude Code session)"`.
       Automatic verification: `cd backend && uv run python -m app.alerts.evaluation summary --split test`
       (the three judged runs show supported share, category agreement and rightly-empty share
-      with no missing verdict)
+      with no missing verdict) `iterations: 1`
 
 - [ ] 18. Pass rule and the default model — files: `backend/app/alerts/evaluation/summary.py`,
       `backend/tests/alerts/evaluation/test_summary.py`, `backend/app/alerts/summary/config.py`,
