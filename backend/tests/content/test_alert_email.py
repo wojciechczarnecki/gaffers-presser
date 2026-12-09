@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 from app.alerts.render import TEMPLATE_PATH, load_template, render_alert
+from app.alerts.schemas import CardSummary
 from app.corroboration.schemas import FlagState
 from tests.alerts.helpers import (
     AS_OF,
@@ -107,8 +108,9 @@ def test_template_has_every_key_and_renders():
         listed(ISAK, claims=(200,)),
         corroboration(ISAK, 200, supporting=[citation(201 + i, f"s{i}") for i in range(4)]),
     )
+    summarised = replace(many, summary=CardSummary("Uraz kostki, przerwa na dwa tygodnie.", ()))
     outputs = [
-        render_alert("digest", deadline(), AS_OF, [full_report(), many], recorder),
+        render_alert("digest", deadline(), AS_OF, [full_report(), many, summarised], recorder),
         render_alert("digest", deadline(rehearsal=True), AS_OF, [], recorder),
         render_alert("news", deadline(), AS_OF, [full_report()], recorder),
         render_alert("breaking", deadline(), AS_OF, [full_report()], recorder),

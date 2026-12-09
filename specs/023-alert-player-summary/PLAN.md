@@ -599,6 +599,21 @@ Supported share = supported ÷ all judged claims of the run.
   test runs on one prompt version, three judged, the pass rule's verdict printed and equal to
   `DEFAULT_ALERT_SUMMARY_MODEL`.
 
+#### Result (2026-12-09)
+
+- `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`:
+  ruff clean, 2864 passed.
+- `uv run python -m app.alerts.evaluation summary --split test`: six test runs on `v1 ·
+  alert_summary@3`, the judged three `openai/gpt-6-sol, google/gemini-3.8-flash,
+  google/gemini-3.1-flash-lite`, and `winner: openai/gpt-6-sol`, which equals
+  `DEFAULT_ALERT_SUMMARY_MODEL` (`test_default_model_is_the_comparison_winner` asserts it from the
+  committed run files).
+- The only Compose access was the read-only set build of step 12 (a `SET TRANSACTION READ ONLY`
+  session, a grep of the written files for every manager, team and league name: no hit). No
+  migration was run against Compose; migration 0015 ran only in test containers.
+- OpenRouter spend of the whole spec: about $0.5 against the $5 cap; the session judge about 210
+  thousand tokens.
+
 ### Manual (performed by the owner)
 
 - Migrate the Compose database before running the worker on this version.
@@ -613,12 +628,12 @@ Supported share = supported ÷ all judged claims of the run.
 
 ## Definition of Done
 
-- [ ] all steps ticked
-- [ ] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
-- [ ] end-to-end verification (automatic) performed, result recorded here
-- [ ] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, ADR 0012, `docs/DEVELOPMENT.md`,
+- [x] all steps ticked
+- [x] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
+- [x] end-to-end verification (automatic) performed, result recorded here
+- [x] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, ADR 0012, `docs/DEVELOPMENT.md`,
       `docs/DEPLOYMENT.md`, `docs/PROJECT.md`, `docs/EVALUATION.md`, `docs/BACKLOG.md` updated
-- [ ] spec status: `implemented`
+- [x] spec status: `implemented`
 
 ## Owner decisions
 

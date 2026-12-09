@@ -1,10 +1,11 @@
 ---
-status: plan-approved
+status: implemented
 stage_history:
   - "spec-draft — 2026-12-08"
   - "spec-ready — 2026-12-08"
   - "plan-draft — 2026-12-09"
   - "plan-approved — 2026-12-09"
+  - "implemented — 2026-12-09"
 metrics:
   started_at: 2026-12-09T09:10
   plan_steps: 19
@@ -14,6 +15,10 @@ metrics:
   escalations_tooling: 0
   plan_review_blockers: 0
   plan_review_majors: 2
+  implement_steps: 19
+  implement_iterations: 5
+  deviations_minor: 6
+  deviations_major: 0
 ---
 
 # SPEC 023 — LLM-written per-player alert summary
