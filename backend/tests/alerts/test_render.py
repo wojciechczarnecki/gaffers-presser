@@ -540,3 +540,80 @@ def test_alerts_code_has_no_polish_literals():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 assert not polish & set(node.value), f"{path.name}: {node.value!r}"
+
+
+SUMMARY_LINE = "Saka ma uraz kostki i pauzuje dwa tygodnie."
+
+
+def _with_summary(base, line, outcome="generated"):
+    from app.alerts.schemas import CardSummary, SummaryAttempt
+
+    attempt = SummaryAttempt(
+        "2026/27", base.listed.player.fpl_id, 1, line, outcome, None, "m", "p", 1, 1, 0.0, 0.1, None
+    )
+    return replace(base, summary=CardSummary(line if outcome == "generated" else None, (attempt,)))
+
+
+def test_summary_line_sits_under_the_player_line_in_all_three_parts():
+    base = full_report()
+    message = render_alert("digest", deadline(), AS_OF, [_with_summary(base, SUMMARY_LINE)])
+    plain = render_alert("digest", deadline(), AS_OF, [base])
+
+    lines = message.text.split("\n")
+    player_index = next(i for i, line in enumerate(lines) if line.startswith("Saka (Arsenal) —"))
+    assert lines[player_index + 1] == SUMMARY_LINE
+    assert lines[player_index + 2] == plain.text.split("\n")[player_index + 1]
+
+    shared = share_text(message.html).split("\n")
+    player_index = next(i for i, line in enumerate(shared) if line.startswith("*Saka*"))
+    assert shared[player_index + 1] == SUMMARY_LINE
+    assert shared[player_index + 2] == share_text(plain.html).split("\n")[player_index + 1]
+
+    html = message.html
+    event = escape_html(TEMPLATE["category"]["out"])
+    start = html.index(f">{event}</div>")
+    details = html.index(escape_html(plain_details(plain)), start)
+    between = html[start:details]
+    assert escape_html(SUMMARY_LINE) in between
+    assert between.count("<div") == 2  # the summary and the details
+
+
+def escape_html(value: str) -> str:
+    from html import escape
+
+    return escape(value)
+
+
+def plain_details(message) -> str:
+    return next(line for line in message.text.split("\n") if TEMPLATE["grade"]["medium"] in line)
+
+
+def test_summary_line_is_escaped_in_html():
+    message = render_alert(
+        "digest", deadline(), AS_OF, [_with_summary(full_report(), "Saka <b>&</b> uraz")]
+    )
+    assert "Saka &lt;b&gt;&amp;&lt;/b&gt; uraz" in message.html
+
+
+def test_rejected_failed_or_empty_summary_renders_as_without_summary():
+    base = full_report()
+    expected = render_alert("digest", deadline(), AS_OF, [base])
+    for outcome in ("empty", "rejected", "failed", "timeout"):
+        message = render_alert(
+            "digest", deadline(), AS_OF, [_with_summary(base, "ignored line", outcome)]
+        )
+        assert (message.title, message.text, message.html) == (
+            expected.title,
+            expected.text,
+            expected.html,
+        )
+
+
+def test_empty_summary_shows_no_line():
+    from app.alerts.schemas import CardSummary
+
+    base = full_report()
+    expected = render_alert("digest", deadline(), AS_OF, [base])
+    for summary in (None, CardSummary(None, ()), CardSummary("", ())):
+        message = render_alert("digest", deadline(), AS_OF, [replace(base, summary=summary)])
+        assert message.text == expected.text and message.html == expected.html

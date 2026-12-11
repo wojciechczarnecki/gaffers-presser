@@ -58,7 +58,17 @@ ALLOWED = {
     "extraction": {"content", "core", "db", "fpl", "llm", "tweets"},
     "retrieval": {"content", "core", "db", "extraction", "fpl", "llm", "tweets"},
     "corroboration": {"content", "core", "db", "extraction", "fpl", "llm", "retrieval", "tweets"},
-    "alerts": {"core", "corroboration", "db", "delivery", "extraction", "fpl", "llm", "tweets"},
+    "alerts": {
+        "content",
+        "core",
+        "corroboration",
+        "db",
+        "delivery",
+        "extraction",
+        "fpl",
+        "llm",
+        "tweets",
+    },
     "presser": {"content", "core", "db", "delivery", "fpl", "llm"},
     "worker": {"core", "db", "fpl"},
 }

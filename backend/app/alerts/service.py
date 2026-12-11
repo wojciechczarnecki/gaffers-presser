@@ -13,7 +13,7 @@ from app.alerts.config import AlertConfig
 from app.alerts.players import listed_players
 from app.alerts.render import render_alert
 from app.alerts.schedule import resolve_slots
-from app.alerts.schemas import AlertDeadline, ListedPlayer, PlayerReport
+from app.alerts.schemas import AlertDeadline, ListedPlayer, PlayerReport, SummaryAttempt
 from app.alerts.store import (
     IncludedPost,
     alert_exists,
@@ -22,6 +22,8 @@ from app.alerts.store import (
     post_origin_sets,
     record_alert,
 )
+from app.alerts.summary.card import club_names
+from app.alerts.summary.service import SummaryRuntime, summarise_slot
 from app.core.clock import Clock
 from app.core.shutdown import Shutdown
 from app.corroboration.runtime import sql_only_runtime
@@ -51,6 +53,7 @@ class AlertsRuntime:
     corroboration: CorroborationRuntime
     corroboration_workers: int = CORROBORATION_WORKERS
     stop_event: threading.Event = field(default_factory=threading.Event)
+    summary: SummaryRuntime | None = None
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,7 @@ def corroborate_player(
     since: datetime,
     new_since: datetime | None,
     newness: Newness,
+    summary: SummaryRuntime | None = None,
 ) -> PlayerReport:
     search_failed = False
     try:
@@ -146,7 +150,20 @@ def corroborate_player(
     with Session(engine) as session:
         newness = newness.with_posts(session, shown)
     new_x_ids = frozenset(x_id for x_id in {*listed.claim_x_ids, *shown} if newness.is_new(x_id))
-    return PlayerReport(listed, result, new_x_ids, search_failed)
+    player_report = PlayerReport(listed, result, new_x_ids, search_failed)
+    if summary is None:
+        return player_report
+    # the summary runs in this pool thread, right after the player's corroboration
+    return replace(player_report, summary=summarise_slot(summary, player_report, result.trace_id))
+
+
+def summary_attempts(reports: list[PlayerReport]) -> list[SummaryAttempt]:
+    return [
+        attempt
+        for report in reports
+        if report.summary is not None
+        for attempt in report.summary.attempts
+    ]
 
 
 def included_rows(reports: list[PlayerReport]) -> list[IncludedPost]:
@@ -177,6 +194,11 @@ def build_slot_alert(
         season = current_season(session)
         if season is None:
             return SlotDraft(kind, as_of, None, [], [])
+        summary = (
+            replace(runtime.summary, clubs=club_names(session, season))
+            if runtime.summary is not None
+            else None
+        )
         start = alert_window_start(session, as_of, deadline, runtime.config)
         listed = listed_players(session, season, runtime.league_ids, start, as_of, runtime.config)
         all_claims = sorted({x for item in listed for x in item.claim_x_ids})
@@ -203,6 +225,7 @@ def build_slot_alert(
         since=start,
         new_since=new_since,
         newness=newness,
+        summary=summary,
     )
 
     def corroborate_unless_stopped(item: ListedPlayer) -> PlayerReport:
@@ -288,6 +311,7 @@ def run_slot(
         delivery_log_id=outcome.log_id,
         posts=draft.posts,
         recorded_at=clock.now(),
+        summaries=summary_attempts(draft.reports),
     )
     logger.info(
         "alert %s %s: players=%d posts=%d",

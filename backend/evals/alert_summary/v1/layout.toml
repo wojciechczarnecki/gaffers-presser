@@ -1,0 +1,8 @@
+# The markers of the plain-text alert layout the set builder parses (SPEC 023, evaluation set
+# v1); they are the template's Polish strings, kept here so that no Polish literal is in code.
+
+earlier = "⚠️ Wcześniej"
+flag = "flaga FPL"
+contradicting = "Zaprzecza:"
+sources = ["Źródło:", "Źródła:"]
+grade_lines = ["●●●", "●●○", "●○○"]

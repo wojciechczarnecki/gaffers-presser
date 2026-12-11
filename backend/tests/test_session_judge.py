@@ -271,3 +271,67 @@ def test_corroboration_sends_the_reply_format(judge):
     assert system.startswith("prompt")
     assert REPLY_FORMAT in system
     assert "claims" not in system
+
+
+ALERT_SUMMARY_OK = (
+    '{"claims": [{"claim": "out two weeks", "label": "supported"},'
+    ' {"claim": "said by the manager", "label": "unsupported"}],'
+    ' "category_agrees": true, "empty_right": null, "inflection_errors": 1}'
+)
+ALERT_SUMMARY_EMPTY = (
+    '{"claims": [], "category_agrees": true, "empty_right": true, "inflection_errors": 0}'
+)
+
+
+def test_alert_summary_writes_a_valid_verdict(judge):
+    judge.add_input("c1", "Player: X")
+    judge.add_input("c2", "Player: Y")
+    judge.reply(1, f"```json\n{ALERT_SUMMARY_OK}\n```")
+    judge.reply(2, ALERT_SUMMARY_EMPTY)
+    done = judge.run("1", "sonnet", "alert_summary")
+    assert done.returncode == 0, done.stderr
+    assert judge.verdict("c1")["inflection_errors"] == 1
+    assert judge.verdict("c2") == json.loads(ALERT_SUMMARY_EMPTY)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '{"claims": [{"claim": "x", "label": "maybe"}], "category_agrees": true,'
+        ' "empty_right": null, "inflection_errors": 0}',
+        '{"claims": [], "category_agrees": true, "inflection_errors": 0}',
+        '{"claims": [], "category_agrees": true, "empty_right": null, "inflection_errors": 0}',
+        '{"claims": [{"claim": "x", "label": "supported"}], "category_agrees": true,'
+        ' "empty_right": true, "inflection_errors": 0}',
+        '{"claims": [], "category_agrees": true, "empty_right": true, "inflection_errors": 1.5}',
+        '{"claims": [], "category_agrees": true, "empty_right": true, "inflection_errors": true}',
+        '{"claims": [], "category_agrees": "yes", "empty_right": true, "inflection_errors": 0}',
+        '{"claims": [], "category_agrees": true, "empty_right": true, "inflection_errors": 0,'
+        ' "why": "x"}',
+        '["supported"]',
+    ],
+)
+def test_alert_summary_rejects_an_invalid_verdict(judge, reply):
+    judge.add_input("c1", "text")
+    judge.reply(1, reply)
+    judge.run("1", "sonnet", "alert_summary")
+    assert judge.verdict("c1") is None
+    assert (judge.dir / "raw" / "c1.invalid.json").exists()
+
+    judge.reply(2, ALERT_SUMMARY_EMPTY)
+    judge.run("1", "sonnet", "alert_summary")
+    assert len(judge.calls()) == 2
+    assert judge.verdict("c1") == json.loads(ALERT_SUMMARY_EMPTY)
+
+
+def test_alert_summary_sends_the_reply_format(judge):
+    from app.alerts.evaluation.judge import REPLY_FORMAT
+
+    judge.add_input("c1", "text")
+    judge.reply(1, ALERT_SUMMARY_EMPTY)
+    judge.run("1", "sonnet", "alert_summary")
+    call = judge.calls()[0]
+    system = call[call.index("--system-prompt") + 1]
+    assert system.startswith("prompt")
+    assert REPLY_FORMAT in system
+    assert '"label": "supports"' not in system

@@ -13,7 +13,10 @@
 # retrieval {"labels": {"P1": true, ...}} with one boolean for each [Pn] ID in the input, or
 # extraction {"events": [{"player", "team", "event_type", "certainty"}], "other_match_lineup": bool,
 # "other_match_absence": bool, "cup_injury": bool} (the last two optional when validating),
-# or corroboration {"label": "supports" | "contradicts" | "related" | "unrelated"}.
+# or corroboration {"label": "supports" | "contradicts" | "related" | "unrelated"}, or
+# alert_summary {"claims": [{"claim", "label": "supported" | "unsupported" | "contradicted"}],
+# "category_agrees": bool, "empty_right": bool | null, "inflection_errors": int} (empty_right is
+# a boolean exactly when claims is empty).
 # EFFORT, when given, is passed to `claude --effort`.
 # The judges count against the Claude subscription: about 15-30k tokens per item.
 set -euo pipefail
@@ -38,8 +41,11 @@ case "$SCHEMA" in
     corroboration)
         FORMAT='Reply with JSON only, no prose and no code fence: {"label": "supports" | "contradicts" | "related" | "unrelated"}'
         ;;
+    alert_summary)
+        FORMAT='Reply with JSON only, no prose and no code fence: {"claims": [{"claim": "...", "label": "supported" | "unsupported" | "contradicted"}], "category_agrees": true | false, "empty_right": true | false | null, "inflection_errors": 0}'
+        ;;
     *)
-        echo "unknown schema: $SCHEMA (presser, retrieval, extraction or corroboration)" >&2
+        echo "unknown schema: $SCHEMA (presser, retrieval, extraction, corroboration or alert_summary)" >&2
         exit 2
         ;;
 esac
@@ -85,6 +91,18 @@ try:
     elif schema == "corroboration":
         assert isinstance(verdict, dict) and set(verdict) == {"label"}, "keys"
         assert verdict["label"] in ("supports", "contradicts", "related", "unrelated"), "label"
+    elif schema == "alert_summary":
+        assert isinstance(verdict, dict) and set(verdict) == {"claims", "category_agrees", "empty_right", "inflection_errors"}, "keys"
+        assert isinstance(verdict["claims"], list), "claims is not a list"
+        for claim in verdict["claims"]:
+            assert isinstance(claim, dict) and set(claim) == {"claim", "label"}, "claim keys"
+            assert isinstance(claim["claim"], str), "claim text"
+            assert claim["label"] in ("supported", "unsupported", "contradicted"), "claim label"
+        assert isinstance(verdict["category_agrees"], bool), "category_agrees is not a boolean"
+        assert verdict["empty_right"] is None or isinstance(verdict["empty_right"], bool), "empty_right"
+        count = verdict["inflection_errors"]
+        assert isinstance(count, int) and not isinstance(count, bool) and count >= 0, "inflection_errors"
+        assert (verdict["empty_right"] is None) == bool(verdict["claims"]), "empty_right and claims disagree"
     elif schema == "extraction":
         flags = ("other_match_lineup", "other_match_absence", "cup_injury")
         assert isinstance(verdict, dict) and {"events", "other_match_lineup"} <= set(verdict) <= {"events", *flags}, "keys"

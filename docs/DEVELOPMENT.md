@@ -224,7 +224,8 @@ uv run python -m app.delivery status      # the channel and the last 10 sends
 Before each deadline the worker e-mails team news for the players that matter to the
 league (league-owned, widely owned or trending): a digest at 20:00 Warsaw time the day before, news at T-60 and a
 breaking e-mail per new post until the deadline, each with graded, linked sources; they run when delivery,
-tweet ingest and extraction are enabled. The alert text is a deterministic Polish template.
+tweet ingest and extraction are enabled. The alert text is a deterministic Polish template, with
+one LLM-written line under each player (see "The alert summary" below).
 `python -m app.alerts` shows the state, measures post → inbox latency and previews an alert at
 any past moment; none of these is run by `pytest`:
 
@@ -236,6 +237,34 @@ uv run python -m app.alerts preview --at 2026-10-04T16:00 --kind digest
 
 `ALERT_REHEARSAL_DEADLINE` (a Warsaw time) runs the whole cycle for a made-up deadline with real
 e-mails for testing; remove it after use (see [DEPLOYMENT](DEPLOYMENT.md), step 12).
+
+### The alert summary
+
+Under each player of a digest, news or breaking alert (plain text, HTML and the WhatsApp text) sits
+one Polish line in FPL language that says what the card's posts report: the injury, the
+manager's words, the expected return. The step's input is only the card (player, club, category,
+the posts with their role, author, time and text, the reversed flag's news) and the glossary
+`app/content/alert_glossary.toml`; seven deterministic checks (form, quotes, numbers, dates, names,
+category, glossary) reject a line before it is shown. Slot alerts summarise in the corroboration
+pool thread and retry once; a breaking alert gives all its cards 5 seconds and no retry; an alert is
+never delayed or dropped because of a summary. Every attempt is stored in `alert_summary` and
+traced in Langfuse inside the player's trace (slot) or the `breaking-alert-summary` trace.
+
+`ALERT_SUMMARY_MODEL` (ADR 0012; a model needs rows in `app/llm/model_settings.toml` and
+`prices.toml`) picks the model; leave it unset for the default, and set it to an empty value to turn
+summaries off. `python -m app.alerts preview` shows the summaries when the model is set. The
+evaluation (set v1: about 45 cards of the sent alerts of GW6-GW14, built read-only from the
+database) has its own entry point; none of it is run by `pytest`
+([report](reports/alert-summary-eval-v1.md), [EVALUATION](EVALUATION.md)):
+
+```bash
+uv run python -m app.alerts.evaluation build-set --gameweeks 6-14      # read-only; --force replaces
+uv run python -m app.alerts.evaluation check-set                       # composition of the set
+uv run python -m app.alerts.evaluation evaluate --split dev --model openai/gpt-6-luna   # --force overwrites
+uv run python -m app.alerts.evaluation export-judge-inputs --run PATH --out DIR/inputs
+uv run python -m app.alerts.evaluation import-judge --run PATH --verdicts DIR/verdicts --judge-model "..."
+uv run python -m app.alerts.evaluation summary --split test            # runs, the judged three, the winner
+```
 
 ## League presser
 

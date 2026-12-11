@@ -7,7 +7,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
 from app.core.clock import Clock
-from app.core.retry import with_retries
+from app.core.retry import MAX_ATTEMPTS, with_retries
 from app.llm.chat import ChatModelSpec
 from app.llm.pricing import Price, compute_cost
 
@@ -76,6 +76,7 @@ class StructuredCaller:
     stop_event: threading.Event = field(default_factory=threading.Event)
     cost_usd: float | None = None
     failures: int = 0
+    attempts: int = MAX_ATTEMPTS
     structured_kwargs: dict[str, Any] = field(
         default_factory=lambda: {"method": "function_calling"}
     )
@@ -111,7 +112,9 @@ class StructuredCaller:
             cost = compute_cost(priced_model, usage.input_tokens, usage.output_tokens, self.prices)
             return StructuredReply(result["parsed"], usage, cost, answered_model)
 
-        outcome = with_retries(once, self.clock, self.stop_event, what="chat")
+        outcome = with_retries(
+            once, self.clock, self.stop_event, what="chat", attempts=self.attempts
+        )
         if outcome.result is None:
             with self._lock:
                 self.failures += 1

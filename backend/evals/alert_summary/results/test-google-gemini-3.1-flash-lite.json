@@ -1,0 +1,817 @@
+{
+  "model": "google/gemini-3.1-flash-lite",
+  "prompt_version": "alert_summary@3",
+  "judge_model": "claude-opus-5-5 (Claude Code session)",
+  "judge_prompt_version": "alert_summary_judge@1",
+  "split": "test",
+  "date": "2026-12-09T08:59:14.416925+00:00",
+  "cards_per_gameweek": 38.625,
+  "cards": [
+    {
+      "case_id": "gw10-159-2118716930861248643",
+      "line": "Trener potwierdził, że Caicedo odczuwa dyskomfort i jego występ zostanie sprawdzony jutro, choć niektórzy przewidują, że będzie gotowy do gry.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1785,
+      "output_tokens": 56,
+      "cost_usd": 0.00053025,
+      "latency_seconds": 1.05963338499987,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Trener potwierdził, że Caicedo odczuwa dyskomfort",
+            "label": "supported"
+          },
+          {
+            "claim": "jego występ zostanie sprawdzony jutro",
+            "label": "supported"
+          },
+          {
+            "claim": "niektórzy przewidują, że będzie gotowy do gry",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-32-2117628917171241141",
+      "line": "Cash jest zdrowy i gotowy do gry, ale pauzuje za kartki do 21 listopada.",
+      "outcome": "rejected",
+      "failed_check": "category",
+      "input_tokens": 1516,
+      "output_tokens": 37,
+      "cost_usd": 0.0004345,
+      "latency_seconds": 0.6613951110002745,
+      "error_class": null,
+      "verdict": null
+    },
+    {
+      "case_id": "gw10-346-2118645212767813691",
+      "line": "Daniel Farke jest ostrożnie optymistyczny co do powrotu Calvert-Lewina do treningów po problemach ze stopą, co ma umożliwić mu występ w GW10.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1964,
+      "output_tokens": 58,
+      "cost_usd": 0.000578,
+      "latency_seconds": 1.5343185400001857,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Daniel Farke jest ostrożnie optymistyczny co do powrotu Calvert-Lewina do treningów",
+            "label": "supported"
+          },
+          {
+            "claim": "Calvert-Lewin miał problemy ze stopą",
+            "label": "supported"
+          },
+          {
+            "claim": "powrót do treningów ma mu umożliwić występ w GW10",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-415-2118728931092373803",
+      "line": "Według przewidywań @Jasper_Dunning, Dorgu ma szansę znaleźć się w kadrze meczowej na ławce rezerwowych.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1435,
+      "output_tokens": 49,
+      "cost_usd": 0.00043225,
+      "latency_seconds": 1.2257155819997934,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według przewidywań @Jasper_Dunning Dorgu ma szansę znaleźć się na ławce rezerwowych",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-418-2118728931092373803",
+      "line": "Maguire po meczu z Romą zmagał się ze skurczami, ale przewiduje się, że wyjdzie w podstawie.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1676,
+      "output_tokens": 45,
+      "cost_usd": 0.0004865,
+      "latency_seconds": 1.4182713590003004,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Maguire po meczu z Romą zmagał się ze skurczami",
+            "label": "supported"
+          },
+          {
+            "claim": "przewiduje się, że wyjdzie w podstawie",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-423-2118704644826280108",
+      "line": "Według @FFScout Shaw prawdopodobnie ponownie nie zagra.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1410,
+      "output_tokens": 28,
+      "cost_usd": 0.0003945,
+      "latency_seconds": 1.0346988000001147,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "według @FFScout Shaw prawdopodobnie ponownie nie zagra",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-499-2118709969432568000",
+      "line": "Według @moshebenabu występ Porro stoi pod znakiem zapytania, choć @FFScout wymienia go w grupie zawodników, którzy nie zagrają.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1496,
+      "output_tokens": 51,
+      "cost_usd": 0.0004505,
+      "latency_seconds": 1.2413328759998876,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według @moshebenabu występ Porro stoi pod znakiem zapytania",
+            "label": "supported"
+          },
+          {
+            "claim": "@FFScout wymienia Porro wśród zawodników, którzy nie zagrają",
+            "label": "unsupported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 1
+      }
+    },
+    {
+      "case_id": "gw10-532-2118710984835571941",
+      "line": "Ballard zmaga się z kontuzją i według trenera jego powrót do gry planowany jest dopiero na połowę grudnia.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1548,
+      "output_tokens": 42,
+      "cost_usd": 0.00045,
+      "latency_seconds": 1.0216749880000862,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Ballard zmaga się z kontuzją",
+            "label": "supported"
+          },
+          {
+            "claim": "według trenera jego powrót planowany jest na połowę grudnia",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-6-2118610500871492079",
+      "line": "Saliba wrócił do treningów i według Artety jest gotowy do gry, choć @FPLMeerkat sugeruje, że nie jest jeszcze w pełni sił po braku minut w środku tygodnia.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 2463,
+      "output_tokens": 58,
+      "cost_usd": 0.00070275,
+      "latency_seconds": 1.738755602999845,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Saliba wrócił do treningów",
+            "label": "supported"
+          },
+          {
+            "claim": "według Artety jest gotowy do gry",
+            "label": "supported"
+          },
+          {
+            "claim": "@FPLMeerkat sugeruje, że nie jest jeszcze w pełni sił po braku minut w środku tygodnia",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw10-8-2118055505713103040",
+      "line": "Według @FPL_Harry Calafiori zagra w podstawie, choć @FFScout sugeruje możliwość odpoczynku dla zawodnika.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1510,
+      "output_tokens": 44,
+      "cost_usd": 0.0004435,
+      "latency_seconds": 10.063873371000227,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według @FPL_Harry Calafiori zagra w podstawie",
+            "label": "supported"
+          },
+          {
+            "claim": "@FFScout sugeruje możliwość odpoczynku dla Calafioriego",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-106-2125966540113662057",
+      "line": "Thiago odbywa drugi z trzech meczów zawieszenia.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1648,
+      "output_tokens": 27,
+      "cost_usd": 0.0004525,
+      "latency_seconds": 0.9820189440001741,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Thiago odbywa drugi z trzech meczów zawieszenia",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": false,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-12-2126347180302618765",
+      "line": "Arteta twierdzi, że Saka trenuje, ale media sugerują, że to żart i zawodnik nie wrócił jeszcze do pełnych treningów po urazie.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1695,
+      "output_tokens": 50,
+      "cost_usd": 0.00049875,
+      "latency_seconds": 1.1223210620000827,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Arteta twierdzi, że Saka trenuje",
+            "label": "supported"
+          },
+          {
+            "claim": "media sugerują, że to żart",
+            "label": "supported"
+          },
+          {
+            "claim": "zawodnik nie wrócił jeszcze do pełnych treningów po urazie",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-159-2125961328858730588",
+      "line": "Trener Xabi Alonso potwierdził, że Caicedo trenował w tym tygodniu i jest gotowy do gry w jutrzejszym meczu.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1554,
+      "output_tokens": 47,
+      "cost_usd": 0.000459,
+      "latency_seconds": 1.0282568990000982,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Xabi Alonso potwierdził (słowa trenera)",
+            "label": "supported"
+          },
+          {
+            "claim": "Caicedo trenował w tym tygodniu",
+            "label": "supported"
+          },
+          {
+            "claim": "Caicedo jest gotowy do gry w jutrzejszym meczu",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-229-2125173188950687762",
+      "line": "Tarkowski pauzuje przez 3 mecze po czerwonej kartce otrzymanej w spotkaniu z Brentford.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1389,
+      "output_tokens": 39,
+      "cost_usd": 0.00040575,
+      "latency_seconds": 1.0193106450001324,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Tarkowski pauzuje przez 3 mecze",
+            "label": "supported"
+          },
+          {
+            "claim": "po czerwonej kartce otrzymanej w spotkaniu z Brentford",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-229-2126318272790331704",
+      "line": "Tarkowski pauzuje przez 3 mecze po czerwonej kartce otrzymanej w poniedziałek.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1589,
+      "output_tokens": 38,
+      "cost_usd": 0.00045425,
+      "latency_seconds": 1.0262214699996548,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Tarkowski pauzuje przez 3 mecze",
+            "label": "supported"
+          },
+          {
+            "claim": "po czerwonej kartce",
+            "label": "supported"
+          },
+          {
+            "claim": "kartkę otrzymał w poniedziałek",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-423-2126341671017496579",
+      "line": "Według @Jasper_Dunning Shaw ma wejść na boisko z ławki rezerwowych.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1438,
+      "output_tokens": 37,
+      "cost_usd": 0.000415,
+      "latency_seconds": 0.9606888549997166,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według @Jasper_Dunning Shaw ma wejść na boisko z ławki rezerwowych",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-449-2126328835918397911",
+      "line": "Lewis Hall trenował w tym tygodniu po problemach ze skurczami w meczu z Arsenalem.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1643,
+      "output_tokens": 37,
+      "cost_usd": 0.00046625,
+      "latency_seconds": 1.2994625320002342,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Lewis Hall trenował w tym tygodniu",
+            "label": "supported"
+          },
+          {
+            "claim": "po problemach ze skurczami w meczu z Arsenalem",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-557-2126228072621887550",
+      "line": "Według @NBIexcl Tzolis usiądzie na ławce, ponieważ w wyjściowym składzie ma go zastąpić Eze ze względu na lepszą formę.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1426,
+      "output_tokens": 52,
+      "cost_usd": 0.0004345,
+      "latency_seconds": 0.8125969460002125,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według @NBIexcl Tzolis usiądzie na ławce",
+            "label": "supported"
+          },
+          {
+            "claim": "Eze ma zastąpić Tzolisa w wyjściowym składzie ze względu na lepszą formę",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw12-6-2126228072621887550",
+      "line": "Mimo spekulacji o możliwym występie Konsy, Saliba jest przewidywany w wyjściowym składzie Arsenalu na mecz z Manchesterem City.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1615,
+      "output_tokens": 49,
+      "cost_usd": 0.00047724999999999997,
+      "latency_seconds": 0.9797380329996486,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Spekulowano o możliwym występie Konsy",
+            "label": "supported"
+          },
+          {
+            "claim": "Saliba jest przewidywany w wyjściowym składzie Arsenalu na mecz z Manchesterem City",
+            "label": "contradicted"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-1-2127394798747165082",
+      "line": "Arteta wypowie się na temat stanu zdrowia Rayi podczas konferencji prasowej.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1376,
+      "output_tokens": 32,
+      "cost_usd": 0.000392,
+      "latency_seconds": 0.9382404460002363,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Arteta wypowie się (w przyszłości) na temat stanu zdrowia Rayi",
+            "label": "unsupported"
+          },
+          {
+            "claim": "wypowiedź padnie podczas konferencji prasowej",
+            "label": "unsupported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-130-2127701058914771230",
+      "line": "Trener Hurzeler potwierdził, że istnieje nadzieja na występ Wieffera po urazie kostki, choć jego gotowość pozostaje niepewna.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1878,
+      "output_tokens": 48,
+      "cost_usd": 0.0005415,
+      "latency_seconds": 1.0534411710000313,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Hurzeler potwierdził, że istnieje nadzieja na występ Wieffera",
+            "label": "supported"
+          },
+          {
+            "claim": "Wieffer ma uraz kostki",
+            "label": "supported"
+          },
+          {
+            "claim": "gotowość Wieffera pozostaje niepewna",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-366-2127780131540234472",
+      "line": "Według przewidywań @FPL__Lad Wirtz wyjdzie w pierwszym składzie Liverpoolu na mecz z Sunderlandem.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 2126,
+      "output_tokens": 43,
+      "cost_usd": 0.000596,
+      "latency_seconds": 0.6619833700001436,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według przewidywań @FPL__Lad Wirtz wyjdzie w pierwszym składzie Liverpoolu",
+            "label": "supported"
+          },
+          {
+            "claim": "mecz z Sunderlandem",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-379-2127780131540234472",
+      "line": "Według przewidywań @FPL__Lad Isak może usiąść na ławce, ponieważ wyglądał na zmęczonego w ostatnim meczu i potrzebuje odpoczynku.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1993,
+      "output_tokens": 55,
+      "cost_usd": 0.00058075,
+      "latency_seconds": 1.0698058080001829,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według @FPL__Lad Isak może usiąść na ławce",
+            "label": "supported"
+          },
+          {
+            "claim": "Isak wyglądał na zmęczonego w ostatnim meczu",
+            "label": "supported"
+          },
+          {
+            "claim": "Isak potrzebuje odpoczynku",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-399-2127712267185885631",
+      "line": "Enzo Maresca potwierdził, że Cherki trenował w poniedziałek i jest brany pod uwagę przy ustalaniu składu na mecz z Leeds.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1584,
+      "output_tokens": 48,
+      "cost_usd": 0.000468,
+      "latency_seconds": 0.922938368999894,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Maresca potwierdził, że Cherki trenował w poniedziałek",
+            "label": "supported"
+          },
+          {
+            "claim": "Maresca powiedział, że Cherki jest brany pod uwagę przy ustalaniu składu na mecz z Leeds",
+            "label": "unsupported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-426-2127779810432930172",
+      "line": "Według przewidywań @Jasper_Dunning, Fernandes wyjdzie w podstawie w najbliższym meczu Man Utd.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1435,
+      "output_tokens": 41,
+      "cost_usd": 0.00042025000000000005,
+      "latency_seconds": 1.2284482049999497,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według przewidywań @Jasper_Dunning Fernandes wyjdzie w podstawie w najbliższym meczu Man Utd",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-541-2127402954512556399",
+      "line": "Meunier pauzuje za czerwoną kartkę otrzymaną w meczu z Spurs.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1764,
+      "output_tokens": 34,
+      "cost_usd": 0.000492,
+      "latency_seconds": 0.8834467519995997,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Meunier pauzuje (nie zagra)",
+            "label": "supported"
+          },
+          {
+            "claim": "za czerwoną kartkę otrzymaną w meczu ze Spurs",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-544-2127402954512556399",
+      "line": "Trener Régis Le Bris potwierdził, że Xhaka przechodzi dziś badania, a na jego powrót trzeba będzie poczekać dłużej niż w przypadku innych zawodników.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1587,
+      "output_tokens": 53,
+      "cost_usd": 0.00047625,
+      "latency_seconds": 0.9677005129997269,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Régis Le Bris potwierdził, że Xhaka przechodzi dziś badania (MRI)",
+            "label": "supported"
+          },
+          {
+            "claim": "na powrót Xhaki trzeba będzie poczekać dłużej niż w przypadku innych zawodników",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw13-8-2127454952863707268",
+      "line": "@Zeszlo_fantasy uważa go za pewniaka do składu na Brentford, choć inni eksperci ostrzegają przed rotacją i spadkami jego wartości w grze.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 2397,
+      "output_tokens": 53,
+      "cost_usd": 0.00067875,
+      "latency_seconds": 0.7619837520001056,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "@Zeszlo_fantasy uważa Calafioriego za pewniaka do wyjściowego składu na mecz z Brentford",
+            "label": "supported"
+          },
+          {
+            "claim": "inni eksperci ostrzegają przed rotacją",
+            "label": "supported"
+          },
+          {
+            "claim": "inni eksperci ostrzegają przed spadkami jego wartości w grze",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw14-165-2128852308620456089",
+      "line": "Xabi Alonso potwierdził, że Joao Pedro nie zagra w najbliższym meczu.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1581,
+      "output_tokens": 34,
+      "cost_usd": 0.00044625,
+      "latency_seconds": 1.3805221570000867,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Xabi Alonso potwierdził, że Joao Pedro nie zagra w najbliższym meczu",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    },
+    {
+      "case_id": "gw14-8-2129146630826078354",
+      "line": "Według przewidywanych składów Calafiori ma wyjść w pierwszym składzie Arsenalu w tej kolejce.",
+      "outcome": "generated",
+      "failed_check": null,
+      "input_tokens": 1981,
+      "output_tokens": 40,
+      "cost_usd": 0.0005552500000000001,
+      "latency_seconds": 0.6081536179999603,
+      "error_class": null,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Według przewidywanych składów Calafiori ma wyjść w pierwszym składzie Arsenalu w tej kolejce",
+            "label": "supported"
+          }
+        ],
+        "category_agrees": true,
+        "empty_right": null,
+        "inflection_errors": 0
+      }
+    }
+  ],
+  "totals": {
+    "cards": 30,
+    "generated": 29,
+    "empty": 0,
+    "rejected": 1,
+    "failed": 0,
+    "check_pass_rate": 0.9666666666666667,
+    "failures_per_check": {
+      "category": 1
+    },
+    "empty_share": 0.0,
+    "p50_latency_seconds": 1.0262214699996548,
+    "p95_latency_seconds": 1.738755602999845,
+    "cost_per_card_usd": 0.00048709999999999997,
+    "cost_per_season_usd": 0.7149410249999999,
+    "judged": 29,
+    "supported_share": 0.9166666666666666,
+    "contradicted_claims": 1,
+    "category_agreement": 0.9655172413793104,
+    "empty_right_share": null,
+    "inflection_errors": 1
+  },
+  "header": {
+    "set_version": "v1",
+    "model": "google/gemini-3.1-flash-lite",
+    "prompt_version": "alert_summary@3",
+    "reasoning_effort": "none",
+    "judge": "claude-opus-5-5 (Claude Code session)",
+    "date": "2026-12-09T08:59:55.150753+00:00",
+    "git_commit": "f7852e3e2f9361206f89c1d771aa4735b0531bbd",
+    "git_dirty": true
+  }
+}

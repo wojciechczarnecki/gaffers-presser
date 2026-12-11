@@ -1,3 +1,4 @@
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,9 @@ from app.alerts.schedule import (
 from app.alerts.service import AlertsRuntime, build_slot_alert
 from app.alerts.status import alert_status
 from app.alerts.store import included_origins, last_alert_as_of
+from app.alerts.summary.config import load_summary_settings, resolve_summary_llm
+from app.alerts.summary.runtime import build_summary_runtime
+from app.alerts.summary.service import SummaryRuntime
 from app.core.clock import Clock, SystemClock
 from app.core.errors import AppError
 from app.core.local_time import format_local, format_local_day, parse_local
@@ -28,7 +32,8 @@ from app.corroboration.service import CorroborationRuntime
 from app.db.engine import make_engine
 from app.delivery.service import DeliveryService
 from app.fpl.calendar import current_season, load_calendar
-from app.llm.settings import load_llm_settings
+from app.llm.settings import LlmSettings, load_llm_settings
+from app.llm.tracing import resolve_tracing
 
 app = typer.Typer(
     add_completion=False,
@@ -50,6 +55,7 @@ class AlertsCliDeps:
     clock: Clock
     make_runtime: Callable[[], CorroborationRuntime]
     league_ids_raw: str = ""
+    make_summary: Callable[[], SummaryRuntime | None] = lambda: None
 
 
 def fail(message: str) -> typer.Exit:
@@ -67,6 +73,7 @@ def _deps_from_settings() -> AlertsCliDeps:
     try:
         config = parse_alert_config(AlertSettings())
         corroboration_settings = load_llm_settings(CorroborationSettings)
+        summary_llm = resolve_summary_llm(load_summary_settings(), load_llm_settings(LlmSettings))
         settings = load_settings()
     except AppError as exc:
         raise fail(str(exc)) from None
@@ -77,6 +84,15 @@ def _deps_from_settings() -> AlertsCliDeps:
         clock=clock,
         make_runtime=lambda: build_runtime(corroboration_settings, clock),
         league_ids_raw=settings.fpl_league_ids,
+        make_summary=(
+            (
+                lambda: build_summary_runtime(
+                    summary_llm, resolve_tracing(corroboration_settings), threading.Event(), clock
+                )
+            )
+            if summary_llm is not None
+            else lambda: None
+        ),
     )
 
 
@@ -177,8 +193,13 @@ def preview(
         corroboration = deps.make_runtime()
     except AppError as exc:
         raise fail(str(exc)) from None
+    summary = deps.make_summary()
     runtime = AlertsRuntime(
-        deps.config, league_ids, DeliveryService(engine, None, deps.clock), corroboration
+        deps.config,
+        league_ids,
+        DeliveryService(engine, None, deps.clock),
+        corroboration,
+        summary=summary,
     )
     try:
         draft = build_slot_alert(
@@ -193,6 +214,8 @@ def preview(
         )
     finally:
         corroboration.tracer.flush()
+        if summary is not None:
+            summary.tracer.flush()
     typer.echo(f"Alert deadline: {deadline.key}  {format_local(deadline.deadline_at)}")
     if draft.message is None:
         typer.echo("The news slot would be skipped: nothing new since the previous alert.")

@@ -6,6 +6,7 @@ from typing import Literal
 from app.corroboration.schemas import Corroboration, PlayerRef
 
 AlertKind = Literal["digest", "news", "breaking"]
+SummaryOutcome = Literal["generated", "empty", "rejected", "failed", "timeout"]
 
 
 @dataclass(frozen=True)
@@ -25,11 +26,35 @@ class ListedPlayer:
 
 
 @dataclass(frozen=True)
+class SummaryAttempt:
+    player_season: str
+    player_fpl_id: int
+    attempt: int
+    line: str | None
+    outcome: SummaryOutcome
+    failed_check: str | None
+    model: str
+    prompt_version: str
+    input_tokens: int | None
+    output_tokens: int | None
+    cost_usd: float | None
+    latency_seconds: float | None
+    trace_id: str | None
+
+
+@dataclass(frozen=True)
+class CardSummary:
+    line: str | None
+    attempts: tuple[SummaryAttempt, ...]
+
+
+@dataclass(frozen=True)
 class PlayerReport:
     listed: ListedPlayer
     corroboration: Corroboration
     new_x_ids: frozenset[int]
     search_failed: bool
+    summary: CardSummary | None = None
 
 
 @dataclass(frozen=True)

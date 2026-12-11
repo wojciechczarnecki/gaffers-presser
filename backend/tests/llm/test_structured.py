@@ -134,3 +134,18 @@ def test_usage_and_answer_from_raw():
 
 def test_usage_adds():
     assert Usage(1, 2, None, None) + Usage(3, None, None, 0.5) == Usage(4, 2, None, 0.5)
+
+
+def test_a_one_attempt_caller_calls_the_model_once_on_failure():
+    caller, fake = _caller(RuntimeError("down"), Verdict(label="a"), attempts=1)
+    with pytest.raises(RuntimeError):
+        caller.call(Verdict, "s", "h")
+    assert len(fake.received_messages) == 1
+    assert caller.clock.sleeps == []
+
+
+def test_the_default_caller_makes_three_attempts():
+    caller, fake = _caller(RuntimeError("1"), RuntimeError("2"), RuntimeError("3"))
+    with pytest.raises(RuntimeError):
+        caller.call(Verdict, "s", "h")
+    assert len(fake.received_messages) == 3

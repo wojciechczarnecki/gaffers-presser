@@ -11,3 +11,4 @@ alternatives worth explaining also gets an ADR here, and its row links to it.
 ## Index
 
 - [0011 — The corroboration judge's own model and its default](0011-corroboration-judge-model.md)
+- [0012 — The alert summary's own model and its default](0012-alert-summary-model.md)

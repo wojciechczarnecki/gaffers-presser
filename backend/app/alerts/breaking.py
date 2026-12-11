@@ -1,5 +1,5 @@
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from sqlalchemy import Engine, text
@@ -13,6 +13,7 @@ from app.alerts.service import (
     alert_key,
     alert_window_start,
     shown_x_ids,
+    summary_attempts,
 )
 from app.alerts.store import (
     IncludedPost,
@@ -22,6 +23,8 @@ from app.alerts.store import (
     post_origin_sets,
     record_alert,
 )
+from app.alerts.summary.card import club_names
+from app.alerts.summary.service import summarise_breaking
 from app.core.clock import Clock
 from app.corroboration.runtime import sql_only_runtime
 from app.corroboration.service import corroborate
@@ -119,6 +122,7 @@ def run_breaking(
         season = current_season(session)
         if season is None:
             return 0
+        clubs = club_names(session, season)
         start = alert_window_start(session, now, deadline, runtime.config)
         players = listed_players(session, season, runtime.league_ids, start, now, runtime.config)
         listed = {item.player.fpl_id: item for item in players}
@@ -159,6 +163,9 @@ def run_breaking(
             reports.append(PlayerReport(item, result, frozenset({x_id}), False))
         if not reports:
             continue
+        if runtime.summary is not None:
+            time_left = (deadline.deadline_at - clock.now()).total_seconds()
+            reports = summarise_breaking(replace(runtime.summary, clubs=clubs), reports, time_left)
         message = render_alert("breaking", deadline, as_of, reports)
         if clock.now() >= deadline.deadline_at:
             logger.info("breaking alert %s not sent: the deadline has passed", key)
@@ -179,6 +186,7 @@ def run_breaking(
             delivery_log_id=outcome.log_id,
             posts=_breaking_rows(reports, x_id),
             recorded_at=clock.now(),
+            summaries=summary_attempts(reports),
         )
         included |= post_origins
         logger.info("alert %s %s: players=%d", key, status, len(reports))

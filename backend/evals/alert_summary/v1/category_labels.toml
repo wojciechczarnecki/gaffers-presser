@@ -1,0 +1,23 @@
+# Every label the alert e-mail has shown on a player's line, mapped to the anchor's event type
+# (from the history of backend/app/content/alert_email.toml; SPEC 023, evaluation set v1).
+# 2026-10-02 .. 2026-10-06 (first template): the event lines of the first layout.
+# 2026-10-07 .. 2026-10-30: [event] labels. 2026-10-31: adds "available". 2026-11-01: the five
+# uniform categories with a colour marker.
+
+[labels]
+"wypada ze składu" = "out"
+"wątpliwy" = "doubt"
+"na ławce" = "benched"
+"wychodzi w pierwszym składzie" = "confirmed_starter"
+"Wypada ze składu" = "out"
+"Wątpliwy" = "doubt"
+"Zaczyna na ławce" = "benched"
+"W pierwszym składzie" = "confirmed_starter"
+"Gotowy do gry" = "available"
+"🔴 Nie zagra" = "out"
+"🟠 Wątpliwy" = "doubt"
+"🟡 Na ławce" = "benched"
+"🟢 Gotowy do gry" = "available"
+"🟢 Zagra" = "confirmed_starter"
+"🟠 Pod znakiem zapytania" = "doubt"
+"✅ Wraca do gry" = "available"
