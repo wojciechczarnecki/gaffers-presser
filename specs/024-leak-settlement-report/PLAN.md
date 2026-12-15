@@ -283,13 +283,13 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       wherever the older tests subtract `"alert_summary"` from the metadata tables (lines ~62, ~697,
       ~829, ~929). Only test containers are migrated, never the Compose database.
       Automatic verification: `uv run pytest -q -n auto tests/db/test_migrations.py` `iterations: 0`
-- [ ] 3. Store the cards with the alert — files: `app/alerts/store.py`, `app/alerts/service.py`,
+- [x] 3. Store the cards with the alert — files: `app/alerts/store.py`, `app/alerts/service.py`,
       `app/alerts/breaking.py`, `tests/alerts/test_store.py`, `tests/alerts/test_stored_cards.py`.
       Tests: a digest, a news and a breaking alert store exactly the cards `parse_cards` finds in the
       sent text; a failed delivery stores them too; a skipped slot stores none; a report with no
       anchor stores none; a duplicate key adds nothing; an error while writing cards leaves no
       `alert` row (one transaction).
-      Automatic verification: `uv run pytest -q -n auto tests/alerts`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts` `iterations: 1`
 - [ ] 4. The backfill and its command — files: `app/alerts/backfill.py`, `app/alerts/cli.py`,
       `tests/alerts/test_backfill.py`. Tests: an alert of each layout gives its cards; a second run
       adds 0 and reports them as already stored; a stored card that differs from the text stays as it
@@ -472,6 +472,8 @@ migration is already accepted by the owner.
 ## Deviations
 
 _(filled in by /pipeline:implement — one entry per deviation, with its rationale: `- `minor` — …` or `- `major` — …`)_
+
+- `minor` — `tests/alerts/test_slots.py::test_lost_record_after_send_is_recovered_without_resend` also deletes the `alert_card` rows before the `alert` rows, because the new foreign key blocks the delete (step 3).
 
 ## Final review
 

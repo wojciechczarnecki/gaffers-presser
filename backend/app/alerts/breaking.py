@@ -12,6 +12,7 @@ from app.alerts.service import (
     AlertsRuntime,
     alert_key,
     alert_window_start,
+    card_rows,
     shown_x_ids,
     summary_attempts,
 )
@@ -187,6 +188,7 @@ def run_breaking(
             posts=_breaking_rows(reports, x_id),
             recorded_at=clock.now(),
             summaries=summary_attempts(reports),
+            cards=card_rows(reports),
         )
         included |= post_origins
         logger.info("alert %s %s: players=%d", key, status, len(reports))

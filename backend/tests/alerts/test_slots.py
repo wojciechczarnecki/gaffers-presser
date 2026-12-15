@@ -7,7 +7,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app.alerts.config import AlertConfig
-from app.alerts.models import Alert, AlertPost
+from app.alerts.models import Alert, AlertCard, AlertPost
 from app.alerts.render import load_template
 from app.alerts.schemas import AlertDeadline
 from app.alerts.service import build_slot_alert, run_slot
@@ -331,6 +331,7 @@ def test_lost_record_after_send_is_recovered_without_resend(db):
     run_slot(db, runtime, REAL, 0, clock)
     (first,) = alerts(db)
     with Session(db) as session:
+        session.exec(AlertCard.__table__.delete())
         session.exec(AlertPost.__table__.delete())
         session.exec(Alert.__table__.delete())
         session.commit()
