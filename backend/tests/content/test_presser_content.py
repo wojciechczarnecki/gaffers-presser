@@ -200,6 +200,15 @@ def test_glossary_has_69_complete_terms():
             assert term[field].strip(), field
 
 
+def test_rejected_phrases_stay_out_of_the_glossary_and_the_style_examples():
+    data = tomllib.loads((CONTENT / "presser_glossary.toml").read_text(encoding="utf-8"))
+    assert {"autozmiana", "knee-jerk", "wuchta punktów"} <= set(data["rejected"])
+    examples = (CONTENT / "presser_style_examples.md").read_text(encoding="utf-8")
+    entries = [f"{term['term']} {term['meaning']} {term['example']}" for term in data["term"]]
+    content = "\n".join([*entries, examples]).lower()
+    assert [phrase for phrase in data["rejected"] if phrase.lower() in content] == []
+
+
 FLAGGED_PHRASES = (
     "odskok od peletonu",
     "peleton",

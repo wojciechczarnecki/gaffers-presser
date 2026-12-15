@@ -4,6 +4,28 @@
 # from; the owner removed the terms nobody in the league uses. `source` says where a term was seen; "wiedza ogólna" marks
 # a term from general community usage that no fetched source confirmed.
 # Examples are written for the project, not copied from the sources.
+# New terms: prefer the vocabulary of fantasypl.pl (the "Co poszło nie tak" columns and the
+# "Akademia" glossary; its certificate has expired, so read it through web.archive.org).
+# `rejected` lists phrases the owner's league does not say (readings of October 2026): never
+# bring them back into the terms, the style examples or the prompts. It is a reference for
+# whoever edits this content and does not reach the writer's prompt.
+
+rejected = [
+    "autozmiana",
+    "punkty całymi wagonami",
+    "knee-jerk",
+    "notowania",
+    "kup przed wzrostem",
+    "bragging rights",
+    "Pep roulette",
+    "złoto głupców",
+    "laleczka voodoo",
+    "gołe nazwiska punktów nie dają",
+    "wuchta punktów",
+    "stawiasz kolejkę",
+    "mikrofon",
+    "tygodniowa trauma",
+]
 
 [[term]]
 term = "kolejka / GW"
