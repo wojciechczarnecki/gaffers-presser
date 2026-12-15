@@ -3,6 +3,8 @@ status: spec-ready
 stage_history:
   - "spec-draft — 2026-12-15"
   - "spec-ready — 2026-12-15"
+metrics:
+  started_at: 2026-12-15T21:53
 ---
 
 # SPEC 024 — Leak settlement report
