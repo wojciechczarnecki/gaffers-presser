@@ -334,7 +334,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       `available` event, a name in the text with and without an initial, accents and a hashtag, and
       a name inside a longer word that must not match; a gameweek with no sent alert gives a gap.
       Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_misses.py` `iterations: 0`
-- [ ] 10. The report and the `settle` command — files: `app/alerts/settlement/report.py`,
+- [x] 10. The report and the `settle` command — files: `app/alerts/settlement/report.py`,
       `app/alerts/cli.py`, `app/alerts/schedule.py` (`parse_gameweek_range`, used by
       `app/alerts/evaluation/cli.py` too), `tests/alerts/settlement/test_report.py`,
       `tests/alerts/settlement/test_cli.py`, `tests/alerts/settlement/test_end_to_end.py` (scenario 1
@@ -346,7 +346,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       transaction first and no write; `test_no_llm_and_no_private_name` passes a `make_runtime` and
       `make_summary` that raise, seeds a league with the ID 987654 and made-up names, and expects none
       of them in the output with `--details`.
-      Automatic verification: `uv run pytest -q -n auto tests/alerts tests/test_module_boundaries.py`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts tests/test_module_boundaries.py` `iterations: 1`
 - [ ] 11. Documents — files: `docs/DECISIONS.md` (one row: what is scored, the last word as the unit,
       20 claims from 5 gameweeks, the definition of a miss and its groups, stored alert cards, `out`
       settled by minutes in a double gameweek), `docs/DEVELOPMENT.md` (a subsection "Leak settlement"

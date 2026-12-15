@@ -15,6 +15,15 @@ MAX_WAKE_SECONDS = 60.0
 MIN_WAKE_SECONDS = 1.0
 
 
+def parse_gameweek_range(value: str) -> list[int]:
+    """`8` or `6-10`; a ValueError when it is neither."""
+    first, _, last = value.partition("-")
+    start, end = int(first), int(last or first)
+    if start < 1 or end < start:
+        raise ValueError(value)
+    return list(range(start, end + 1))
+
+
 def deadline_key(season: str, gameweek: int) -> str:
     return f"{season}:gw{gameweek}"
 
