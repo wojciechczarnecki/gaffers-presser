@@ -153,19 +153,30 @@ def load_snapshot(path: Path) -> tuple[list[PlayerRecord], list[TeamRecord]]:
     return players, teams
 
 
+def surname_tokens(second_name: str) -> list[str]:
+    # A hyphenated surname ("Gibbs-White") stays one token here; `surname_parts` splits it.
+    return [
+        token
+        for token in (normalise(raw) for raw in second_name.split())
+        if token not in _SURNAME_PARTICLES
+    ]
+
+
+def surname_parts(second_name: str) -> set[str]:
+    tokens = surname_tokens(second_name)
+    parts = {part for token in tokens for part in token.split()}
+    return {
+        part for part in parts | set(tokens) if len(part) > 2 and part not in _SURNAME_PARTICLES
+    }
+
+
 def _player_keys(
     player: PlayerRecord, short_first_names: dict[str, tuple[str, ...]]
 ) -> dict[str, int]:
     first_name = normalise(player.first_name)
     second_name = normalise(player.second_name)
     first_names = [first_name, *short_first_names.get(first_name, ())]
-    # A hyphenated surname ("Gibbs-White") stays one token here and splits into parts below.
-    surname_tokens = [
-        token
-        for token in (normalise(raw) for raw in player.second_name.split())
-        if token not in _SURNAME_PARTICLES
-    ]
-    surname_parts = {part for token in surname_tokens for part in token.split()}
+    tokens = surname_tokens(player.second_name)
 
     keys: dict[str, int] = {}
 
@@ -175,16 +186,15 @@ def _player_keys(
 
     add(normalise(player.web_name), NAME_TIER)
     add(second_name, NAME_TIER)
-    if surname_tokens:
-        add(surname_tokens[-1], NAME_TIER)
+    if tokens:
+        add(tokens[-1], NAME_TIER)
     first_name_parts = {part for name in first_names for part in name.split()}
     for name in [*first_names, *first_name_parts]:
         add(f"{name} {second_name}", NAME_TIER)
-        for token in surname_tokens:
+        for token in tokens:
             add(f"{name} {token}", NAME_TIER)
-    for part in surname_parts | set(surname_tokens):
-        if len(part) > 2 and part not in _SURNAME_PARTICLES:
-            add(part, SURNAME_PART_TIER)
+    for part in surname_parts(player.second_name):
+        add(part, SURNAME_PART_TIER)
     for name in first_names:
         add(name, FIRST_NAME_TIER)
     for part in first_name_parts:

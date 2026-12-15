@@ -113,3 +113,55 @@ def test_the_last_word_counts(db):
     assert found[("alpha", ISAK)].event_type == "doubt"
     assert found[("beta", SAKA)].event_type == "out"
     assert len(found) == 3
+
+
+def test_a_quote_that_contradicts_the_quoted_post_counts_for_the_quoter(db):
+    world(db)
+    add_claim(db, 1, SAKA, "confirmed_starter", created_at=at(40), author="alpha")
+    add_claim(db, 2, SAKA, "out", created_at=at(30), author="quoter", quoted_x_id=1)
+
+    found = claims(db)
+
+    assert [(c.account, c.event_type, c.x_id) for c in found] == [
+        ("alpha", "confirmed_starter", 1),
+        ("quoter", "out", 2),
+    ]
+
+
+def test_a_quote_that_agrees_or_talks_about_another_player_counts_for_the_quoted_account(db):
+    world(db)
+    add_claim(db, 1, SAKA, "out", created_at=at(40), author="alpha")
+    add_claim(db, 2, SAKA, "out", created_at=at(30), author="quoter", quoted_x_id=1)
+    add_claim(
+        db,
+        3,
+        ISAK,
+        "confirmed_starter",
+        created_at=at(29),
+        author="quoter",
+        mention="Isak",
+        quoted_x_id=1,
+    )
+
+    assert {(c.account, c.player_fpl_id) for c in claims(db)} == {("alpha", SAKA), ("alpha", ISAK)}
+
+
+def test_a_repost_of_a_withdrawn_claim_is_not_the_last_word(db):
+    world(db)
+    add_claim(db, 1, SAKA, "out", created_at=at(60), author="alpha")
+    add_claim(db, 2, SAKA, "confirmed_starter", created_at=at(20), author="alpha")
+    add_claim(
+        db,
+        3,
+        SAKA,
+        "out",
+        created_at=at(10),
+        author="beta",
+        is_repost=True,
+        reposted_author_handle="alpha",
+        raw={"retweetedTweet": {"id": 1}},
+    )
+
+    (found,) = claims(db)
+
+    assert (found.account, found.event_type, found.x_id) == ("alpha", "confirmed_starter", 2)

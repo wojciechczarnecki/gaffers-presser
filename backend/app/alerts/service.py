@@ -203,6 +203,12 @@ def card_rows(reports: list[PlayerReport]) -> list[IncludedCard]:
     return rows
 
 
+def sent_card_rows(delivery_status: str, reports: list[PlayerReport]) -> list[IncludedCard]:
+    # `already_sent`: the e-mail carries the cards of an earlier draft whose recording failed;
+    # `backfill-cards` reads them from its text
+    return [] if delivery_status == "already_sent" else card_rows(reports)
+
+
 def build_slot_alert(
     engine: Engine,
     runtime: AlertsRuntime,
@@ -335,7 +341,7 @@ def run_slot(
         posts=draft.posts,
         recorded_at=clock.now(),
         summaries=summary_attempts(draft.reports),
-        cards=card_rows(draft.reports),
+        cards=sent_card_rows(outcome.status, draft.reports),
     )
     logger.info(
         "alert %s %s: players=%d posts=%d",

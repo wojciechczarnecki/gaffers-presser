@@ -46,7 +46,7 @@ def seed(db):
         add_tweet(db, x_id, text=f"post {x_id}", created_at=AT - timedelta(hours=3))
 
 
-def sent_alert(db, key, body, rows, status="sent", with_email=True, gameweek=6):
+def sent_alert(db, key, body, rows, status="sent", with_email=True, gameweek=6, cards=()):
     log_id = None
     if with_email:
         with Session(db) as session, session.begin():
@@ -70,6 +70,7 @@ def sent_alert(db, key, body, rows, status="sent", with_email=True, gameweek=6):
         delivery_log_id=log_id,
         posts=[IncludedPost(SEASON, p, x, "new") for p, x in rows],
         recorded_at=AT,
+        cards=cards,
     )
 
 
@@ -136,21 +137,9 @@ def test_a_second_run_adds_nothing_and_counts_the_stored_cards(db):
 
 def test_a_card_stored_at_send_time_is_never_changed(db):
     seed(db)
-    alert_id = record_alert(
-        db,
-        key="k1",
-        deadline=deadline(),
-        kind="digest",
-        slot_minutes=120,
-        trigger_x_id=None,
-        as_of=AT,
-        status="sent",
-        delivery_log_id=None,
-        posts=[IncludedPost(SEASON, ISAK_ID, 41, "new")],
-        recorded_at=AT,
-        cards=[IncludedCard(SEASON, ISAK_ID, "benched", "low", 41)],
-    )
-    assert alert_id is not None
+    # the e-mail says "out", medium
+    stored = [IncludedCard(SEASON, ISAK_ID, "benched", "low", 41)]
+    sent_alert(db, "k1", LAYOUT_2026_11_01, [(ISAK_ID, 41)], cards=stored)
 
     result = backfill_cards(db)
 
@@ -198,11 +187,34 @@ def test_two_namesakes_sharing_the_anchor_post_are_ambiguous(db):
 
 def test_two_namesakes_with_their_own_anchors_each_get_their_card(db):
     seed(db)
+    body = f"{LAYOUT_2026_11_01}\n\n{LAYOUT_2026_12_11}"
+    sent_alert(db, "k1", body, [(ISAK_ID, 41), (ISAK_TWIN, 60)])
+
+    result = backfill_cards(db)
+
+    assert (result.added, dict(result.skipped)) == (2, {})
+    assert cards(db) == [(ISAK_ID, "out", "medium", 41), (ISAK_TWIN, "doubt", "high", 60)]
+
+
+def test_a_namesake_with_no_card_of_his_own_does_not_take_the_others(db):
+    seed(db)
     sent_alert(db, "k1", LAYOUT_2026_11_01, [(ISAK_ID, 41), (ISAK_TWIN, 60)])
 
     result = backfill_cards(db)
 
     assert result.added == 1 and dict(result.skipped) == {"no_card_in_text": 1}
+    assert cards(db) == [(ISAK_ID, "out", "medium", 41)]
+
+
+def test_two_cards_in_one_text_that_fit_one_player_are_ambiguous(db):
+    seed(db)
+    body = f"{LAYOUT_2026_11_01}\n\n{LAYOUT_2026_12_11}"
+    sent_alert(db, "k1", body, [(ISAK_ID, 41), (ISAK_ID, 60)])
+
+    result = backfill_cards(db)
+
+    assert (result.added, dict(result.skipped)) == (0, {"ambiguous": 1})
+    assert cards(db) == []
 
 
 def test_an_unknown_label_is_skipped(db):

@@ -20,12 +20,13 @@ def at(hours_before_deadline: float) -> datetime:
     return D6 - timedelta(hours=hours_before_deadline)
 
 
-def scenario(db) -> None:
+def scenario(db, rested_in_gw5: tuple[int, ...] = ()) -> None:
     """Gameweeks 5 and 6 are settled; an alert was sent for GW6 only.
 
     GW6: Saka was claimed out (post 1) and carded out, but played; Isak was claimed and carded
     as a starter (post 2) and started; Jesus, a regular starter who did not start, was only
-    called doubtful (post 5) and had no card; Gabriel has no result row."""
+    called doubtful (post 5) and had no card; Gabriel has no result row. Everyone started GW3-GW5,
+    except the players `rested_in_gw5`."""
     seed_reference(db)
     for gameweek in (3, 4, 5, 6):
         add_gameweek(db, gameweek, deadline_of(gameweek))
@@ -33,7 +34,10 @@ def scenario(db) -> None:
     set_members(db, ["alpha", "beta", "gamma"])
     for player in (SAKA, ISAK, JESUS, GABRIEL):
         for gameweek in (3, 4, 5):
-            add_result(db, player, gameweek, 1, {10 * gameweek: 90})
+            rested = gameweek == 5 and player in rested_in_gw5
+            add_result(
+                db, player, gameweek, 0 if rested else 1, {10 * gameweek: 0 if rested else 90}
+            )
     add_result(db, SAKA, 6, 1, {60: 90})
     add_result(db, ISAK, 6, 1, {60: 90})
     add_result(db, JESUS, 6, 0, {60: 0})

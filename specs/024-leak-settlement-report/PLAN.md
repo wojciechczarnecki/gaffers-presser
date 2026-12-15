@@ -567,3 +567,35 @@ after a sent e-mail) and F13 (the code is right, only the test is missing).
   on reading the tests, not on a surviving mutation.
 
 Unchecked: mutations M1–M35 (no `review.testCommand`); AC26 (the owner's manual procedure); the throwaway-container run of end-to-end item 2 (taken from the plan's record, not repeated); behaviour on real data (the Compose database is out of reach); F1, F2, F5 and F10 were confirmed by reading, not by a failing test
+
+### Fixes (apply mode, 2026-12-15)
+
+All 14 findings were accepted (see "Owner decisions"). 19 rules behind F1-F4, F6-F10, F12 and F14
+were broken by hand, one at a time, in a copy of the repository: a test failed each time. They are
+not the list M1–M35, which stays unrun. F5, F11 and F13 have tests, without a mutation.
+
+- F1 → `last_claims` compares a quote with the event of the quoted post (`label_claim`); a
+  contradicting quote counts for the quoter.
+- F2 → a repost is dated by its original. Not covered: a quote that agrees with an old post is still
+  dated by the quote (BACKLOG #70).
+- F3 → `doubt` and `available` items with an unknown start are counted as `start_unknown`;
+  `Descriptive.start_known` is gone.
+- F4 → a player is named by any part of his surname except particles; `surname_tokens` and
+  `surname_parts` are now functions of `app/extraction/linking.py`, shared with the linking, whose
+  behaviour does not change.
+- F5 → the limit is stated in the report and in `docs/DEVELOPMENT.md`; reading by the List of the
+  deadline is BACKLOG #69.
+- F6, F7, F8, F9 → the missing tests.
+- F10 → an `already_sent` retry records the alert without cards, for digests, news and breaking
+  alerts; `backfill-cards` then reads them from the e-mail. Until it is run the report counts them as
+  not stored (AC17).
+- F11 → `--details` prints the event type and the fate of a leak (`doubt, kept`).
+- F12 → a grade or type with nothing scored has no row.
+- F13 → `10-6` and `0` are tested as malformed ranges.
+- F14 → the stored card now differs from its e-mail, two namesakes each get their card, and two
+  cards that fit one player are ambiguous.
+
+No BACKLOG item was delivered by this spec. Items whose trigger concerns the settled misses (#58,
+#59, #63, #64) wait for part 2 and the prompt-fix item of Stage 4.
+
+Full verification after the fixes: 3031 passed, ruff clean.

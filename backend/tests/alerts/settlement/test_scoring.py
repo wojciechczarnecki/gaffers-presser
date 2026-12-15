@@ -53,10 +53,8 @@ def test_descriptive_counts_the_share_that_started_and_played():
     described.add(match(90, True))
     described.add(match(20, False))
     described.add(match(0, False))
-    described.add(match(60, None))
 
-    assert (described.settled, described.start_known) == (4, 3)
-    assert (described.started, described.played) == (1, 3)
+    assert (described.settled, described.started, described.played) == (3, 1, 2)
 
 
 def test_wilson_interval():

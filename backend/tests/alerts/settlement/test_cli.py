@@ -59,10 +59,11 @@ def test_an_unsettled_gameweek_is_an_error(db, option):
     assert "Leak settlement report" not in result.output
 
 
-def test_a_malformed_range_is_an_error(db):
+@pytest.mark.parametrize("option", ["six", "10-6", "0"])
+def test_a_malformed_range_is_an_error(db, option):
     scenario(db)
 
-    result = invoke(db, "--gameweeks", "six")
+    result = invoke(db, "--gameweeks", option)
 
     assert result.exit_code == 1 and "--gameweeks must look like" in result.output
 
@@ -91,7 +92,7 @@ def test_details_list_links_and_warsaw_times(db):
     assert "Saka" in card and "status/1" in card
     missed = next(line for line in output.splitlines() if "Jesus: missed leak" in line)
     assert "did not start, 0 min" in missed
-    assert "kept: https://x.com/alpha/status/5" in output
+    assert "doubt, kept: https://x.com/alpha/status/5" in output
 
 
 def test_without_details_no_item_is_listed(db):

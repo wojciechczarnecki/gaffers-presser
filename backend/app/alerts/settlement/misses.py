@@ -11,7 +11,7 @@ from app.alerts.config import AlertConfig
 from app.alerts.settlement.cards import LastCard, NotStored
 from app.alerts.settlement.claims import claim_window_start
 from app.alerts.settlement.matches import PlayerMatch, SeasonResults, SettledGameweek
-from app.extraction.linking import load_aliases, normalise
+from app.extraction.linking import load_aliases, normalise, surname_parts, surname_tokens
 from app.extraction.store import current_extractions
 from app.tweets.classes import source_post_sql
 
@@ -136,12 +136,11 @@ def load_names(session: Session, season: str) -> dict[int, PlayerNames]:
         {"season": season},
     )
     for row in rows:
-        surname = _words(row.second_name).split()
-        last = surname[-1] if surname else ""
+        tokens = [_words(token) for token in surname_tokens(row.second_name)]
         forms = {
             _words(re.sub(r"^\w\.\s*", "", row.web_name)),
-            last,
-            f"{_words(row.first_name)} {last}",
+            *(_words(part) for part in surname_parts(row.second_name)),
+            *(f"{_words(row.first_name)} {token}" for token in tokens),
             *(_words(alias) for alias in aliases.get(row.fpl_id, [])),
         }
         names[row.fpl_id] = PlayerNames(

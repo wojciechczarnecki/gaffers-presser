@@ -91,4 +91,4 @@ def test_a_sent_digest_is_backfilled_and_settled(db):
     assert "status/1" in wrong
     missed = next(line for line in output.splitlines() if "GW6 Jesus: missed leak" in line)
     assert missed
-    assert "dropped: https://x.com/author3/status/3" in output
+    assert "doubt, dropped: https://x.com/author3/status/3" in output

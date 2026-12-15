@@ -167,6 +167,9 @@ def _score_claims(
             continue
         match = settlement.match
         if claim.event_type in DESCRIPTIVE_TYPES:
+            if match.started is None:
+                data.unsettled["claims"]["start_unknown"] += 1
+                continue
             data.claims_described.setdefault(claim.event_type, Descriptive()).add(match)
             continue
         if claim.event_type not in SCORED_TYPES:
@@ -221,6 +224,9 @@ def _score_cards(
             continue
         match = settlement.match
         if card.event_type in DESCRIPTIVE_TYPES:
+            if match.started is None:
+                data.unsettled["cards"]["start_unknown"] += 1
+                continue
             data.cards_described.setdefault(card.event_type, Descriptive()).add(match)
             continue
         scores = [
@@ -325,7 +331,7 @@ def _described(title: str, items: dict[str, Descriptive]) -> list[str]:
         if not item.settled:
             lines.append(f"  {event}: none settled")
             continue
-        started = f"{round(100 * item.started / item.start_known)}%" if item.start_known else "-"
+        started = f"{round(100 * item.started / item.settled)}%"
         played = f"{round(100 * item.played / item.settled)}%"
         lines.append(f"  {event}: {item.settled} settled, {started} started, {played} played")
     return lines
@@ -372,7 +378,7 @@ def _alert_lines(data: ReportData) -> list[str]:
         rows.extend(
             (f"  {markers[grade]}", data.alerts_by_grade[grade])
             for grade in GRADES
-            if grade in data.alerts_by_grade
+            if grade in data.alerts_by_grade and data.alerts_by_grade[grade].total
         )
         lines.extend(_table(rows, "cards"))
     lines.extend(_described("Doubt and available cards (not scored):", data.cards_described))
@@ -417,16 +423,9 @@ def format_report(data: ReportData, details: bool = False) -> list[str]:
     if not data.has_scores:
         lines.append("No scored claim or card in these gameweeks.")
     lines.extend(["", *_account_lines(data)])
-    if data.claims_by_type:
-        lines.extend(
-            [
-                "",
-                *_table(
-                    [(e, data.claims_by_type[e]) for e in SCORED_TYPES if e in data.claims_by_type],
-                    "all accounts",
-                ),
-            ]
-        )
+    by_type = _typed(data.claims_by_type, indent="")
+    if by_type:
+        lines.extend(["", *_table(by_type, "all accounts")])
     lines.extend(
         ["", *_described("Doubt and available claims (not scored):", data.claims_described)]
     )
@@ -445,6 +444,8 @@ def format_report(data: ReportData, details: bool = False) -> list[str]:
         [
             "",
             "Claims from one post are not independent: an interval may be too narrow.",
+            "Claims are read by today's X List: an account that has left it is not shown, and its"
+            " claims are missing from the totals.",
         ]
     )
     if details:
@@ -481,7 +482,7 @@ def _detail_lines(data: ReportData) -> list[str]:
         for player in misses.missed:
             lines.append(_missed_line(data, player))
             for post in player.posts:
-                tag = post.status or post.event_type or "names him"
+                tag = ", ".join(filter(None, (post.event_type, post.status))) or "names him"
                 lines.append(f"      {tag}: {_link(data, post.x_id)} @{post.author}")
     return lines
 

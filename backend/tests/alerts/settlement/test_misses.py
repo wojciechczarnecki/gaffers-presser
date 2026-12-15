@@ -137,10 +137,10 @@ def test_regular_starter(db):
 
 
 def test_players_checked(db):
-    world(db, {n: (f"P{n}", "First", f"Second{n}") for n in range(11, 17)})
-    regular(db, *range(11, 17))
-    benched_in_gw6(db, *range(11, 17))
-    seed_league(db, 1, MANAGER, {10: {5: [11], 6: [12]}})
+    world(db, {n: (f"P{n}", "First", f"Second{n}") for n in range(11, 18)})
+    regular(db, *range(11, 18))
+    benched_in_gw6(db, *range(11, 18))
+    seed_league(db, 1, MANAGER, {10: {4: [17], 5: [11], 6: [12]}})
     seed_league(db, 2, {20: ("Ewa Nowak", "Nowak XI")}, {20: {5: [13]}})
     add_snapshot(db, 6, {14: "15.0", 15: "14.9", 16: "3.0"})
     set_ownership(db, {16: "90.0"})
@@ -166,9 +166,9 @@ def test_without_a_snapshot_widely_owned_players_are_not_checked(db):
 
 def test_warned_reassured_missed(db):
     world(db, {n: (f"P{n}", "First", f"Second{n}") for n in range(41, 52)})
-    players = list(range(41, 51))
+    players = list(range(41, 52))
     regular(db, *players)
-    benched_in_gw6(db, *players[:-1])
+    benched_in_gw6(db, *(p for p in players if p != 50))
     history(db, 50, {6: True})
     own(db, *players)
     add_alert(
@@ -184,6 +184,7 @@ def test_warned_reassured_missed(db):
             44: ("available", "low", 4),
             45: ("confirmed_starter", "low", 5),
             47: 7,
+            51: ("benched", "low", 11),
         },
     )
     add_alert(db, "a2", D6, 6, at(20), {43: ("confirmed_starter", "high", 8)}, kind="news")
@@ -191,10 +192,10 @@ def test_warned_reassured_missed(db):
 
     outcome = run(db)
 
-    assert (outcome.warned, outcome.reassured) == (2, 3)
+    assert (outcome.warned, outcome.reassured) == (3, 3)
     assert outcome.card_not_stored == 1
     assert sorted(p.player_fpl_id for p in outcome.missed) == [46, 48, 49]
-    assert outcome.did_not_start == 9
+    assert outcome.did_not_start == 10
     assert outcome.unsettled == {}
 
 
@@ -224,9 +225,14 @@ def test_groups_of_a_missed_player(db):
             37: ("Ødegaard", "Martin", "Ødegaard"),
             38: ("Kane", "Harry", "Kane"),
             39: ("Rested", "Rest", "Ed"),
+            40: ("Bencher", "Ben", "Cher"),
+            41: ("Faraway", "Far", "Away"),
+            42: ("Earlier", "Ear", "Lier"),
+            43: ("Bruno G.", "Bruno", "Guimarães Rodriguez Moura"),
+            44: ("Toni", "Antonio", "dos Reis"),
         },
     )
-    players = list(range(31, 40))
+    players = list(range(31, 45))
     regular(db, *players)
     benched_in_gw6(db, *players)
     own(db, *players)
@@ -249,6 +255,12 @@ def test_groups_of_a_missed_player(db):
     add_tweet(db, 107, text="#Odegaard to start?", created_at=at(24), author="beta")
     add_tweet(db, 108, text="Kaneshiro scores again", created_at=at(23), author="beta")
     add_tweet(db, 109, text="Rested is away", created_at=at(22), author="stranger")
+    add_claim(db, 110, 40, "benched", created_at=at(21), author="alpha", mention="Bencher")
+    add_claim(db, 111, 41, "available", created_at=at(20), author="stranger", mention="Faraway")
+    # the window starts two hours after the last GW5 kickoff, 161 hours before the deadline
+    add_tweet(db, 112, text="Earlier looks sharp", created_at=at(162), author="alpha")
+    add_tweet(db, 113, text="Guimarães not in the squad", created_at=at(19), author="alpha")
+    add_tweet(db, 114, text="Los dos equipos", created_at=at(18), author="alpha")
 
     outcome = run(db)
 
@@ -263,11 +275,16 @@ def test_groups_of_a_missed_player(db):
         37: "to_check",
         38: "rotation",
         39: "rotation",
+        40: "missed_leak",
+        41: "rotation",
+        42: "rotation",
+        43: "to_check",
+        44: "rotation",
     }
     status = {
         p.player_fpl_id: p.posts[0].status for p in outcome.missed if p.group == "missed_leak"
     }
-    assert status == {31: "kept", 32: "dropped", 33: "not_source"}
+    assert status == {31: "kept", 32: "dropped", 33: "not_source", 40: "kept"}
     link = {p.player_fpl_id: p.posts[0].x_id for p in outcome.missed if p.posts}
     assert link[31] == 101 and link[35] == 105 and link[34] == 104
 

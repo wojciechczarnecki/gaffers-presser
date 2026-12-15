@@ -1,7 +1,9 @@
 from datetime import timedelta
 
+from sqlalchemy import Engine
 from sqlmodel import Session, select
 
+from app.alerts.backfill import backfill_cards
 from app.alerts.breaking import run_breaking
 from app.alerts.cards import load_category_labels, parse_cards
 from app.alerts.models import Alert, AlertCard
@@ -130,3 +132,61 @@ def test_a_card_row_carries_the_anchor_and_the_grade():
 
     assert (row.player_season, row.player_fpl_id) == (SEASON, 1)
     assert (row.event_type, row.grade, row.anchor_x_id) == ("benched", "low", 77)
+
+
+def forget_alert(db: Engine, key: str) -> None:
+    with db.begin() as conn:
+        alert = "(SELECT id FROM alert WHERE key = %(key)s)"
+        for table in ("alert_card", "alert_post"):
+            conn.exec_driver_sql(f"DELETE FROM {table} WHERE alert_id = {alert}", {"key": key})
+        conn.exec_driver_sql("DELETE FROM alert WHERE key = %(key)s", {"key": key})
+
+
+def test_a_retry_after_a_lost_record_leaves_the_cards_to_the_backfill(db):
+    seed(db)
+    add_claim(db, 1, SAKA, "out", created_at=NOW - timedelta(hours=3), author="a1")
+    runtime, channel, clock = setup(db)
+    run_slot(db, runtime, REAL, 0, clock)
+    sent = stored(db, DIGEST_KEY)
+    forget_alert(db, DIGEST_KEY)
+    # the retry builds a draft with another category, which nobody was sent
+    add_claim(db, 2, SAKA, "benched", created_at=NOW + timedelta(minutes=1), author="a1")
+    clock.advance(timedelta(minutes=5))
+
+    assert run_slot(db, runtime, REAL, 0, clock) == "sent"
+
+    assert len(channel.calls) == 1
+    assert stored(db, DIGEST_KEY) == set()
+    assert backfill_cards(db).added == 1
+    assert stored(db, DIGEST_KEY) == sent == shown(channel.calls[0].text)
+
+
+def test_a_breaking_retry_after_a_lost_record_stores_no_cards(db):
+    seed(db)
+    add_claim(db, 1, SAKA, "out", created_at=NOW - timedelta(minutes=60), author="a1")
+    runtime, channel, clock = setup(db)
+    run_slot(db, runtime, REAL, 0, clock)
+    clock.advance(timedelta(minutes=90))
+    run_slot(db, runtime, REAL, 1, clock)
+    add_claim(
+        db,
+        2,
+        SAKA,
+        "out",
+        created_at=NOW + timedelta(minutes=95),
+        author="late2",
+        finished=int(timedelta(minutes=97).total_seconds()),
+    )
+    clock.advance(timedelta(minutes=8))
+    key = "alert:2026/27:gw6:breaking:2"
+    assert run_breaking(db, runtime, REAL, NEWS_AT, clock) == 1
+    sent = stored(db, key)
+    calls = len(channel.calls)
+    forget_alert(db, key)
+
+    assert run_breaking(db, runtime, REAL, NEWS_AT, clock) == 1
+
+    assert len(channel.calls) == calls
+    assert stored(db, key) == set()
+    assert backfill_cards(db).added == 1
+    assert stored(db, key) == sent

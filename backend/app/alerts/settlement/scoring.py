@@ -97,13 +97,10 @@ class Score:
 @dataclass
 class Descriptive:
     settled: int = 0
-    start_known: int = 0
     started: int = 0
     played: int = 0
 
     def add(self, match: PlayerMatch) -> None:
         self.settled += 1
-        if match.started is not None:
-            self.start_known += 1
-            self.started += match.started
+        self.started += bool(match.started)
         self.played += (match.minutes or 0) > 0

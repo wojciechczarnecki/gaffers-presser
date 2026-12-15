@@ -101,6 +101,18 @@ def test_matches_before_a_moment_come_newest_first_and_a_transfer_keeps_the_past
     ]
 
 
+def test_a_match_is_not_before_its_own_kickoff(db):
+    seed_reference(db)
+    add_gameweek(db, 5, DEADLINE - timedelta(days=7))
+    add_gameweek(db, 6, DEADLINE)
+    add_match(db, 1, 5, DEADLINE - timedelta(days=6))
+    add_match(db, 2, 6, FIRST)
+    add_result(db, SAKA, 5, 0, {1: 0})
+    add_result(db, SAKA, 6, 1, {2: 90})
+
+    assert [m.fixture_id for m in results(db).matches_before(SAKA, FIRST)] == [1]
+
+
 def test_a_gameweek_with_no_result_rows_gives_unknown_matches_of_the_current_club(db):
     seed_reference(db)
     for gameweek in (4, 5, 6):
