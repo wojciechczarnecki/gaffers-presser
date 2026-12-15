@@ -34,7 +34,7 @@ Set v1 (`backend/evals/alert_summary/v1/`) is built read-only from the sent aler
 in the Compose database (an owner decision of the spec): each card is parsed from the plain-text
 part of the sent alert (`delivery_log.text_body`), the post texts are read from `tweet` by the
 x_id in each source URL, and the player is identified through `alert_post` and the name on the
-card. The category labels of every template since 2026-10-07 (`category_labels.toml`) map to the
+card. The category labels of every template since 2026-10-07 (`app/content/alert_card_layouts.toml`) map to the
 five event types, so the older alerts parse too.
 
 | | |

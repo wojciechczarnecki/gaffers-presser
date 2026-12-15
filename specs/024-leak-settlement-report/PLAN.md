@@ -262,7 +262,7 @@ Test paths are relative to `backend/tests/`.
 All commands run from `backend/`. In every step the named tests are written and run (red) before the
 product code. Run one command per shell call: the pipeline guard refuses long compound commands.
 
-- [ ] 1. Move the card parser to `app/alerts/cards.py` and the layouts to the content file, add the
+- [x] 1. Move the card parser to `app/alerts/cards.py` and the layouts to the content file, add the
       grade and the summary line — files: `app/alerts/cards.py`,
       `app/content/alert_card_layouts.toml`, `app/alerts/evaluation/building.py`,
       `app/alerts/evaluation/cases.py` (drop `CATEGORY_LABELS_PATH`),
@@ -275,7 +275,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       with a flag), 2026-12-11 (a summary line, and a summary with " — " in it); each asserts name,
       label → event type, grade and anchor; all three grades; the current template through
       `render_alert` with and without a summary.
-      Automatic verification: `uv run pytest -q tests/alerts/test_cards.py tests/alerts/evaluation tests/alerts/test_no_polish_literals.py tests/test_docs.py`
+      Automatic verification: `uv run pytest -q tests/alerts/test_cards.py tests/alerts/evaluation tests/alerts/test_no_polish_literals.py tests/test_docs.py` `iterations: 0`
 - [ ] 2. Migration `0016_alert_card.py` and the model `AlertCard` — files:
       `migrations/versions/0016_alert_card.py`, `app/alerts/models.py`,
       `tests/db/test_migrations.py`. New test `test_alert_card_migration_adds_only_new_table` in the

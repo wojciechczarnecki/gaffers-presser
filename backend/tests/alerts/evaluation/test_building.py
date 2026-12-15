@@ -5,12 +5,8 @@ from sqlalchemy import event
 from sqlalchemy import text as sa_text
 from sqlmodel import Session
 
-from app.alerts.evaluation.building import (
-    build_set,
-    load_category_labels,
-    parse_cards,
-    select_cases,
-)
+from app.alerts.cards import load_category_labels, parse_cards
+from app.alerts.evaluation.building import build_set, select_cases
 from app.alerts.evaluation.cases import (
     SummaryCase,
     composition_problems,
