@@ -320,11 +320,11 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       window starts at the end of the previous gameweek and not of the same one; `out` then
       `confirmed_starter` scores the second; `out` then `doubt` scores nothing.
       Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_claims.py` `iterations: 0`
-- [ ] 8. The last card per player — files: `app/alerts/settlement/cards.py`,
+- [x] 8. The last card per player — files: `app/alerts/settlement/cards.py`,
       `tests/alerts/settlement/test_cards.py`. Tests: a digest card followed by a news card and a
       breaking card; a later failed alert and a rehearsal are ignored; a last alert with posts and no
       card gives `card_not_stored` even when an older card exists; the pair count of AC17.
-      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_cards.py`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_cards.py` `iterations: 1`
 - [ ] 9. Misses — files: `app/alerts/settlement/misses.py`,
       `tests/alerts/settlement/test_misses.py`. Tests: league picks of gameweek N are not used, only
       the latest before N; a player of another league is not checked; ownership at and below the

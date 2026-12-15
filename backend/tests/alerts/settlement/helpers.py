@@ -84,3 +84,59 @@ def add_result(
                 explain=explain,
             )
         )
+
+
+def ensure_tweet(engine: Engine, x_id: int, created_at: datetime, author: str = "reporter") -> None:
+    from app.tweets.models import Tweet
+    from tests.retrieval.helpers import add_tweet
+
+    with Session(engine) as session:
+        known = session.get(Tweet, x_id) is not None
+    if not known:
+        add_tweet(engine, x_id, text=f"post {x_id}", created_at=created_at, author=author)
+
+
+def add_alert(
+    engine: Engine,
+    key: str,
+    deadline_at: datetime,
+    gameweek: int | None,
+    as_of: datetime,
+    cards: dict[int, tuple[str, str, int] | int],
+    status: str = "sent",
+    kind: str = "digest",
+    season: str = SEASON,
+) -> int | None:
+    """An alert at `as_of`: a player maps to (event type, grade, anchor x_id) for a stored card
+    with its post, or to an anchor x_id alone for a post with no stored card. A `gameweek` of
+    None records a rehearsal alert."""
+    from app.alerts.schedule import deadline_key, rehearsal_key
+    from app.alerts.schemas import AlertDeadline
+    from app.alerts.store import IncludedCard, IncludedPost, record_alert
+
+    deadline = (
+        AlertDeadline(deadline_key(season, gameweek), deadline_at, False, season, gameweek)
+        if gameweek is not None
+        else AlertDeadline(rehearsal_key(deadline_at), deadline_at, True, None, None)
+    )
+    posts, stored = [], []
+    for player, value in cards.items():
+        anchor = value[2] if isinstance(value, tuple) else value
+        ensure_tweet(engine, anchor, as_of)
+        posts.append(IncludedPost(season, player, anchor, "new"))
+        if isinstance(value, tuple):
+            stored.append(IncludedCard(season, player, value[0], value[1], anchor))
+    return record_alert(
+        engine,
+        key=key,
+        deadline=deadline,
+        kind=kind,  # type: ignore[arg-type]
+        slot_minutes=120 if kind == "digest" else None,
+        trigger_x_id=None,
+        as_of=as_of,
+        status=status,
+        delivery_log_id=None,
+        posts=posts,
+        recorded_at=as_of,
+        cards=stored,
+    )
