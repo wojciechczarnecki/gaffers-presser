@@ -19,6 +19,9 @@ metrics:
   implement_iterations: 4
   deviations_minor: 2
   deviations_major: 0
+  final_review_blockers: 0
+  final_review_worth_fixing: 9
+  final_review_nits: 5
 ---
 
 # SPEC 024 — Leak settlement report

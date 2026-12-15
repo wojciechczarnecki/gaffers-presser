@@ -493,4 +493,75 @@ _(filled in by /pipeline:implement — one entry per deviation, with its rationa
 
 ## Final review
 
-_(filled in by /pipeline:final-review — one line per finding: `- **F<n>** `<blocker|worth-fixing|nit>` — …`)_
+2026-12-15 — report mode. Three independent perspectives (compliance, quality, tests) ran as separate
+subagents; every reported finding was then checked in the code by reading. The compliance perspective
+ran the full verification: 3014 passed, ruff clean. Result: no blocker, 9 `worth-fixing`, 5 `nit`.
+
+Paths: `S/` = `backend/app/alerts/settlement/`, `T/` = `backend/tests/alerts/settlement/`.
+
+### AC → evidence
+
+| AC | Code | Test | Status |
+|----|------|------|--------|
+| AC1 | `S/matches.py` `settle_match` | `T/test_matches.py::test_the_first_match_after_the_deadline_is_settled` | met |
+| AC2 | `S/matches.py` `_started` | `::test_double_gameweek_start` | met for scored types; F3 for `doubt`/`available` |
+| AC3 | `settle_match`, `_unsettled_lines` | `::test_unsettled_reasons`, `T/test_report.py::test_unsettled_items_are_counted_and_not_scored` | met except F3; test gap F6 |
+| AC4 | `settled_gameweeks`, `cli.settle` | `::test_settled_gameweeks`, `T/test_cli.py::test_an_unsettled_gameweek_is_an_error` | met |
+| AC5 | `S/claims.py` | `T/test_claims.py` | partly: F1 (the account of a contradicting quote), F5 (today's List) |
+| AC6 | `last_claims` | `::test_the_last_word_counts` | partly: F2 (a repost of an old claim) |
+| AC7 | `S/scoring.py` `verdict` | `T/test_scoring.py::test_verdict` | met |
+| AC8 | `Descriptive`, `_described` | `::test_descriptive_types_never_enter_a_score`, `test_report.py::test_doubt_and_available_are_described` | met except F3; cards untested, F6 |
+| AC9 | `wilson`, `_account_lines` | `::test_wilson_interval`, `test_report.py::test_account_rows` | met; the counts are not asserted, F9 |
+| AC10 | `AccountScores.enough` | `test_report.py::test_too_little_data` | met |
+| AC11 | `format_report` | `::test_the_report_warns_about_posts` | met |
+| AC12 | `naive_verdict`, `_table` | `::test_naive_rule`, `test_report.py::test_alert_scores` | met; test gap F7 |
+| AC13 | `service.card_rows`, `store.record_alert`, `breaking.py` | `tests/alerts/test_stored_cards.py`, `test_store.py` | met; F10 on a retry |
+| AC14 | `app/alerts/backfill.py`, `cards.py` | `tests/alerts/test_backfill.py`, `test_cards.py` | met; test gaps F14 |
+| AC15 | `S/cards.py` | `T/test_cards.py::test_the_last_sent_card_counts` | met |
+| AC16 | `_alert_lines` | `test_report.py::test_alert_scores` | met; test gap F9 |
+| AC17 | `pairs_without_card`, `NotStored` | `T/test_cards.py::test_a_card_that_is_not_stored`, `test_report.py::test_cards_not_stored_name_the_backfill` | met |
+| AC18 | `owned_players`, `is_regular_starter` | `T/test_misses.py::test_players_checked`, `::test_regular_starter` | met; test gap F8 |
+| AC19 | `gameweek_misses` | `::test_warned_reassured_missed` | met; test gap F8 |
+| AC20 | `classify_missed` | `::test_groups_of_a_missed_player` | partly: F4 (a surname that is not recognised); test gap F8 |
+| AC21 | `has_sent_alert` | `::test_a_gameweek_without_alerts_is_a_gap` | met |
+| AC22 | `cli.settle`, `_detail_lines` | `T/test_cli.py::test_range`, `::test_details_list_links_and_warsaw_times` | met; F11, F13 |
+| AC23 | read-only transaction in `cli.settle` | `::test_the_report_only_reads`, `::test_no_llm_and_no_private_name` | met |
+| AC24 | `cli.settle`, `has_scores` | `::test_nothing_to_settle`, `::test_nothing_scored` | met |
+| AC25 | the four documents | `tests/test_docs.py::test_settlement_is_documented` | met |
+| AC26 | — | — | manual, after the merge (owner) |
+
+All 12 steps are done; step 10 is ticked although its test of `doubt` and `available` cards is missing
+(F6). Both recorded deviations are justified; F3 is a third one that was not recorded. Nothing outside
+the scope entered the branch.
+
+### Findings
+
+- **F1** `worth-fixing` — backend/app/alerts/settlement/claims.py:59 — B quotes A's "Saka starts" with "No, he is out" → B's `out` is credited to A, replaces A's own claim, and A is scored wrong while B is not scored; corroboration credits a contradicting quote to the quoter — compare the quote's event with the quoted post's event for the player (`label_claim`) and pass `contradicts` when they conflict; add a test (the plan prescribes "supports", so the plan has the same flaw)
+- **F2** `worth-fixing` — backend/app/alerts/settlement/claims.py:73 — A posts "Saka out" on Wednesday and "Saka starts" on Friday, then B reposts the Wednesday post → the repost is credited to A with the repost's time, so the withdrawn claim becomes A's last word and is scored wrong — order a repost by its original (`reposted_x_id`; X IDs are ordered by time); add a test
+- **F3** `worth-fixing` — backend/app/alerts/settlement/report.py:169 and :223 — double gameweek, one start, minutes in both matches, last claim or card `doubt` or `available` → counted as settled, missing from `start_unknown`, and the "started" share uses a smaller denominator than the number printed; AC2, the plan and the DECISIONS row say unsettled, and it is not in "Deviations" — count `start_unknown` and skip `Descriptive`, drop `start_known`
+- **F4** `worth-fixing` — backend/app/alerts/settlement/misses.py:139 — FPL's "Bruno G." / "Guimarães Rodriguez Moura", a source post says "Guimarães not in the squad" and extraction found no event → no name form matches, so he lands in "rotation with no leak" instead of "to check", hiding the extraction error — use every surname part except particles, as `_player_keys` in `app/extraction/linking.py` does
+- **F5** `worth-fixing` — backend/app/alerts/settlement/claims.py:40 — an account leaves the X List after GW10 → `settle --gameweeks 6-10` no longer shows its claims and the all-accounts figure changes, so dropping a bad source removes its errors; accepted in the plan's risks but said neither in the report nor in DEVELOPMENT.md — state the limit in both (filtering by the List snapshot of the deadline is a larger change, for the backlog)
+- **F6** `worth-fixing` — backend/tests/alerts/settlement/test_report.py:99 — no test describes a `doubt` or `available` card (required by step 10), and none takes an unknown double-gameweek start or an unsettled card through `build_report` or the misses → such a player could be counted as missed, or such cards vanish, with a green suite — add both cards and a double gameweek with a claim, a card and a checked player
+- **F7** `worth-fixing` — backend/tests/alerts/settlement/test_report.py:144 — every scored player did the same in GW5 and GW6 → a naive rule that compares the settled match with itself would pass — give one scored player a different previous match, and test `matches_before` at exactly the kickoff
+- **F8** `worth-fixing` — backend/tests/alerts/settlement/test_misses.py:139, :167, :214 — not tested: a last card `benched` is warned, a `benched` event is a missed leak, picks older than the latest gameweek are ignored, and an `available` event of a non-source author or a naming post before the window gives rotation → breaking any of these rules passes — add one player per rule
+- **F9** `worth-fixing` — backend/tests/alerts/settlement/test_report.py:41 and :94 — the numbers of claims, posts and gameweeks (AC9) and the figures of the grade rows (AC16) are never asserted → a swapped column or the total printed on every grade row passes — assert `20 14 6`, `4/5 80%` and `1/3 33%` on their rows
+- **F10** `nit` — backend/app/alerts/service.py:338 and backend/app/alerts/breaking.py:191 — the e-mail goes out, recording fails, the retry gets `already_sent` → the cards of the new draft are stored and scored although the owner saw others; rare, and accepted in the plan's risks — store no cards on `already_sent` and let `backfill-cards` read them from the e-mail, or move it to the backlog
+- **F11** `nit` — backend/app/alerts/settlement/report.py:484 — `--details` on a missed leak → prints `kept`, `dropped` or `not_source` but not whether the post said `out`, `doubt` or `benched` — print both
+- **F12** `nit` — backend/app/alerts/settlement/report.py:372 and :425 — a grade or claim type whose only items have an unknown start → an empty row `- 0-100% - 0 0 0` — require `.total`, as `_typed` does
+- **F13** `nit` — backend/tests/alerts/settlement/test_cli.py:62 — only `six` is tested as a malformed range → if the check of `10-6` or `0` broke, the command would say "No settled gameweek yet" with exit code 0 — parametrize with `10-6` and `0`
+- **F14** `nit` — backend/tests/alerts/test_backfill.py:141 and :199 — the "never changed" test has no e-mail that differs from the stored card, the "each get their card" test expects one card, and two matching cards in one text are not tested → weak proof of AC14 — attach a differing e-mail, rename the test and add the two-card case
+
+Left out: 11 nit findings
+
+### Rejected findings
+
+None was false. Two were lowered from `worth-fixing` to `nit`: F10 (it needs a failed database write
+after a sent e-mail) and F13 (the code is right, only the test is missing).
+
+### Mutations
+
+- M1–M35 — NOT RUN: `review_mutate.py` ended with exit 4, because `review.testCommand` is not set in
+  `.claude/workflow.json`. Setting it lets the next review run them. F6–F9, F13 and F14 therefore rest
+  on reading the tests, not on a surviving mutation.
+
+Unchecked: mutations M1–M35 (no `review.testCommand`); AC26 (the owner's manual procedure); the throwaway-container run of end-to-end item 2 (taken from the plan's record, not repeated); behaviour on real data (the Compose database is out of reach); F1, F2, F5 and F10 were confirmed by reading, not by a failing test
