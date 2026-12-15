@@ -177,7 +177,7 @@ and each LLM step that produces data has an evaluation set with recorded results
       the alerts' precision and their misses (owned players who did not start and got no
       alert); each miss triaged as an extraction error, a wrong source, a corroboration error
       or a late change; settlement outcomes posted as Langfuse scores on the extraction traces
-      (spec: TBD)
+      (spec: part 1 [024](../specs/024-leak-settlement-report/SPEC.md); part 2 TBD)
 - [ ] Statistics in the evaluation tooling: bootstrap confidence intervals, paired tests
       between runs on the same cases and the mean over repeated runs, then the threshold
       decisions that rest on gaps inside the noise (BACKLOG #60, #63) (spec: TBD)
