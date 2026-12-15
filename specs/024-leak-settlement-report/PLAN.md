@@ -355,9 +355,9 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       `docs/ROADMAP.md` (the first Stage 4 item becomes two: `[x]` part 1 with the SPEC link, `[ ]`
       part 2 with what is left), `tests/test_docs.py`.
       Automatic verification: `uv run pytest -q tests/test_docs.py tests/test_readme.py tests/test_deployment.py` `iterations: 0`
-- [ ] 12. The end-to-end run described below, the result recorded in "Definition of Done" — files:
+- [x] 12. The end-to-end run described below, the result recorded in "Definition of Done" — files:
       `specs/024-leak-settlement-report/PLAN.md`.
-      Automatic verification: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`
+      Automatic verification: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` `iterations: 0`
 
 ## Risks and traps
 
@@ -417,12 +417,27 @@ product code. Run one command per shell call: the pipeline guard refuses long co
 
 ## Definition of Done
 
-- [ ] all steps ticked
-- [ ] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
-- [ ] end-to-end verification (automatic) performed, result recorded here
-- [ ] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, `docs/DEVELOPMENT.md` and `docs/DEPLOYMENT.md`
+- [x] all steps ticked
+- [x] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
+- [x] end-to-end verification (automatic) performed, result recorded here
+- [x] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, `docs/DEVELOPMENT.md` and `docs/DEPLOYMENT.md`
       updated
-- [ ] spec status: `implemented`
+- [x] spec status: `implemented`
+
+## End-to-end result
+
+Performed 2026-12-15:
+
+1. `tests/alerts/settlement/test_end_to_end.py` passes (part of the full suite): a digest sent through
+   the real `run_slot`, its `alert_card` rows deleted, `backfill-cards` restores the same 2 cards, and
+   `settle --gameweeks 6 --details` shows 1/2 cards right, the wrong Saka card and the missed player
+   with the link of the dropped post.
+2. Throwaway container `pgvector/pgvector:pg16` on 127.0.0.1:55432: `alembic upgrade head` ended at
+   `0016`; `backfill-cards` printed 0 added, 0 stored, 0 skipped (exit 0); `settle` said there is no
+   settled gameweek (exit 0); `settle --gameweeks 6` gave `error: gameweek(s) 6 cannot be settled`
+   (exit 1). The container was stopped.
+3. `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`:
+   3014 passed.
 
 ## Owner decisions
 
@@ -474,6 +489,7 @@ migration is already accepted by the owner.
 _(filled in by /pipeline:implement — one entry per deviation, with its rationale: `- `minor` — …` or `- `major` — …`)_
 
 - `minor` — `tests/alerts/test_slots.py::test_lost_record_after_send_is_recovered_without_resend` also deletes the `alert_card` rows before the `alert` rows, because the new foreign key blocks the delete (step 3).
+- `minor` — an extra test helper `tests/alerts/settlement/scenario.py` (one seeded world for the report, CLI and detail tests) that the plan does not list (step 10).
 
 ## Final review
 

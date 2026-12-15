@@ -1,10 +1,11 @@
 ---
-status: plan-approved
+status: implemented
 stage_history:
   - "spec-draft — 2026-12-15"
   - "spec-ready — 2026-12-15"
   - "plan-draft — 2026-12-15"
   - "plan-approved — 2026-12-15"
+  - "implemented — 2026-12-15"
 metrics:
   started_at: 2026-12-15T21:53
   plan_steps: 12
@@ -14,6 +15,10 @@ metrics:
   escalations_tooling: 0
   plan_review_blockers: 0
   plan_review_majors: 1
+  implement_steps: 12
+  implement_iterations: 4
+  deviations_minor: 2
+  deviations_major: 0
 ---
 
 # SPEC 024 — Leak settlement report
