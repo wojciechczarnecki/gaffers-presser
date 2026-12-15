@@ -60,6 +60,7 @@ PRE_0010_TABLES = set(SQLModel.metadata.tables.keys()) - {
     "presser",
     "player_fixture_stat",
     "alert_summary",
+    "alert_card",
 }
 
 
@@ -695,6 +696,7 @@ def test_gameweek_rank_migration_adds_empty_column_and_downgrades():
             "presser",
             "player_fixture_stat",
             "alert_summary",
+            "alert_card",
         }
         excluded = (
             DEFAULT_EXCLUDE
@@ -826,7 +828,11 @@ def test_match_stats_migration_backfills_from_the_latest_payload_and_downgrades(
             payload(conn, "fixtures", 1, late, fixtures_body(12))
             payload(conn, "fixtures", 1, early, fixtures_body(10))
 
-        tables = set(SQLModel.metadata.tables.keys()) - {"player_fixture_stat", "alert_summary"}
+        tables = set(SQLModel.metadata.tables.keys()) - {
+            "player_fixture_stat",
+            "alert_summary",
+            "alert_card",
+        }
         excluded = DEFAULT_EXCLUDE | {"search_vector"} | MATCH_STATS_COLUMNS | MATCH_CHECK_COLUMNS
         with Session(engine) as session:
             before = table_contents(session, exclude=excluded, tables=tables)
@@ -926,7 +932,10 @@ def test_alert_summary_migration_adds_only_new_table():
         with Session(engine) as session:
             _apply_bootstrap_at_revision(session)
 
-        other_tables = set(SQLModel.metadata.tables.keys()) - {"alert_summary"}
+        other_tables = set(SQLModel.metadata.tables.keys()) - {
+            "alert_summary",
+            "alert_card",
+        }
         excluded = DEFAULT_EXCLUDE | {"search_vector"}
         with Session(engine) as session:
             before = table_contents(session, exclude=excluded, tables=other_tables)
@@ -960,5 +969,43 @@ def test_alert_summary_migration_adds_only_new_table():
         run_alembic(url, "downgrade", "0014")
         with engine.connect() as conn:
             assert "alert_summary" not in inspect(conn).get_table_names()
+        with Session(engine) as session:
+            assert table_contents(session, exclude=excluded, tables=other_tables) == before
+
+
+def test_alert_card_migration_adds_only_new_table():
+    with PostgresContainer("pgvector/pgvector:pg16", driver="psycopg") as container:
+        url = container.get_connection_url()
+        run_alembic(url, "upgrade", "0015")
+        engine = make_engine(url)
+        with Session(engine) as session:
+            _apply_bootstrap_at_revision(session)
+
+        other_tables = set(SQLModel.metadata.tables.keys()) - {"alert_card"}
+        excluded = DEFAULT_EXCLUDE | {"search_vector"}
+        with Session(engine) as session:
+            before = table_contents(session, exclude=excluded, tables=other_tables)
+
+        run_alembic(url, "upgrade", "0016")
+        with engine.connect() as conn:
+            inspector = inspect(conn)
+            assert "alert_card" in inspector.get_table_names()
+            columns = {c["name"]: c["nullable"] for c in inspector.get_columns("alert_card")}
+            primary_key = inspector.get_pk_constraint("alert_card")["constrained_columns"]
+        assert columns == {
+            "alert_id": False,
+            "player_season": False,
+            "player_fpl_id": False,
+            "event_type": False,
+            "grade": False,
+            "anchor_x_id": False,
+        }
+        assert primary_key == ["alert_id", "player_season", "player_fpl_id"]
+        with Session(engine) as session:
+            assert table_contents(session, exclude=excluded, tables=other_tables) == before
+
+        run_alembic(url, "downgrade", "0015")
+        with engine.connect() as conn:
+            assert "alert_card" not in inspect(conn).get_table_names()
         with Session(engine) as session:
             assert table_contents(session, exclude=excluded, tables=other_tables) == before

@@ -276,13 +276,13 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       label → event type, grade and anchor; all three grades; the current template through
       `render_alert` with and without a summary.
       Automatic verification: `uv run pytest -q tests/alerts/test_cards.py tests/alerts/evaluation tests/alerts/test_no_polish_literals.py tests/test_docs.py` `iterations: 0`
-- [ ] 2. Migration `0016_alert_card.py` and the model `AlertCard` — files:
+- [x] 2. Migration `0016_alert_card.py` and the model `AlertCard` — files:
       `migrations/versions/0016_alert_card.py`, `app/alerts/models.py`,
       `tests/db/test_migrations.py`. New test `test_alert_card_migration_adds_only_new_table` in the
       pattern of the `0015` test (upgrade, unchanged other tables, downgrade). Add `"alert_card"`
       wherever the older tests subtract `"alert_summary"` from the metadata tables (lines ~62, ~697,
       ~829, ~929). Only test containers are migrated, never the Compose database.
-      Automatic verification: `uv run pytest -q -n auto tests/db/test_migrations.py`
+      Automatic verification: `uv run pytest -q -n auto tests/db/test_migrations.py` `iterations: 0`
 - [ ] 3. Store the cards with the alert — files: `app/alerts/store.py`, `app/alerts/service.py`,
       `app/alerts/breaking.py`, `tests/alerts/test_store.py`, `tests/alerts/test_stored_cards.py`.
       Tests: a digest, a news and a breaking alert store exactly the cards `parse_cards` finds in the
