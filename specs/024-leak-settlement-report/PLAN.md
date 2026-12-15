@@ -1,0 +1,420 @@
+# PLAN 024 — Leak settlement report
+
+## Owner summary
+
+- **Approach:** Every alert card (player, category, grade, anchor post) is stored in a new table
+  `alert_card` in the same transaction as the alert. `python -m app.alerts backfill-cards` fills it
+  once from the e-mails already sent. `python -m app.alerts settle` then compares the accounts'
+  last claims and the alerts' last cards with each player's first match after the deadline, and
+  prints the accuracy, the naive rule and the misses. It is computed on demand in a read-only
+  transaction, with no LLM call.
+- **Main risks:** the worker must not run the new code before migration `0016`, because it would
+  send an alert and then fail to record it; the e-mail parser misses cards that carry the summary
+  line added on 2026-12-11, which step 1 fixes; a post naming a player is found by his surname, so
+  the "to check" group can hold posts about a namesake.
+- **New dependency:** no
+- **Data migration:** yes — migration `0016` adds the table `alert_card`, and the backfill command
+  fills it from `delivery_log`; existing rows do not change. Accepted in SPEC → "Owner decisions"
+  (2026-12-15); the owner runs both on the Compose database.
+- **Manual scenarios for the owner:** 2 — migrate and backfill the Compose database, then check 5
+  wrong cards and 5 missed players against the real line-ups.
+
+## Approach
+
+Read for this plan:
+
+- `specs/024-leak-settlement-report/SPEC.md`, `docs/CONVENTIONS.md`, `.claude/workflow.json` —
+  read in full.
+- `docs/DECISIONS.md` — searched for "alert window", "quoted post", "categories", "read time",
+  "ground truth", "settle"; the search gave the rows of 2026-10-06, 2026-10-07, 2026-10-22,
+  2026-10-24, 2026-10-30 and 2026-11-01, read in their opening part.
+- `docs/ROADMAP.md` — searched for "Stage 4"; read that section.
+- `docs/PROJECT.md` — searched for "FR-4", "FR-0.4"; nothing there needs a change.
+- `docs/DEVELOPMENT.md` — read "Alerts". `docs/DEPLOYMENT.md` — searched for "0014", "0015",
+  "0009"; read the alerts step. `docs/EVALUATION.md` and
+  `docs/reports/alert-summary-eval-v1.md` — searched for "category_labels", "alert_summary/v1".
+- Code read in full: `app/alerts/` (`service.py`, `breaking.py`, `store.py`, `models.py`,
+  `schemas.py`, `render.py`, `players.py`, `config.py`, `schedule.py`, `cli.py`,
+  `evaluation/building.py`), `app/content/alert_email.toml`, `app/corroboration/` (`rules.py`,
+  `sources.py`, `schemas.py`), `app/extraction/` (`store.py`, `lineups.py`, `linking.py`),
+  `app/fpl/` (`results.py`, `calendar.py`, `deadlines.py`, `models/`), `app/tweets/classes.py`.
+- Tests read for patterns: `tests/conftest.py`, `tests/alerts/helpers.py`, `test_store.py`,
+  `evaluation/test_building.py`, `tests/corroboration/helpers.py`,
+  `tests/test_module_boundaries.py`, parts of `tests/db/test_migrations.py`, `tests/test_docs.py`.
+- Git history of `alert_email.toml` and `render.py` (5 template versions since 2026-10-07), and the
+  recorded payloads `tests/fpl/payloads/event-{1,2,3}-live.json.gz`: every player has an `explain`
+  entry per fixture with a `minutes` stat, also with 0 minutes.
+
+### Where the code lives
+
+`app/alerts/settlement/`, a package beside `app/alerts/evaluation/`, with commands in
+`app/alerts/cli.py`. A top-level `app/settlement` was considered and rejected: part 2 shows the
+accuracy inside alerts, so `alerts` would import `settlement` while `settlement` imports `alerts`,
+a cycle that `tests/test_module_boundaries.py` forbids. No new module edge is needed.
+
+| File | Content |
+|---|---|
+| `app/alerts/cards.py` | `ParsedSource`, `ParsedCard`, `parse_cards`, `load_layouts` (moved from `evaluation/building.py`) |
+| `app/content/alert_card_layouts.toml` | labels → event types, layout markers, grade markers → levels |
+| `app/alerts/backfill.py` | the card backfill |
+| `app/alerts/settlement/matches.py` | settled gameweeks, the matches of each player, the start rule |
+| `app/alerts/settlement/scoring.py` | verdicts, the naive rule, the Wilson interval, score totals |
+| `app/alerts/settlement/claims.py` | the alert window of a past deadline, the last claim per account |
+| `app/alerts/settlement/cards.py` | the last card per player, cards not stored |
+| `app/alerts/settlement/misses.py` | the players checked, the three outcomes, the three groups |
+| `app/alerts/settlement/report.py` | `build_report` (data) and `format_report` (lines of text) |
+
+### The card text parser (shared)
+
+`parse_cards` moves to `app/alerts/cards.py`, because the Docker image has no `evals/` directory and
+a production command must not read from it. `evals/alert_summary/v1/category_labels.toml` and
+`layout.toml` are merged into `app/content/alert_card_layouts.toml` and deleted; `building.py`
+imports the parser and the labels.
+
+The SPEC says the parser reads every layout since 2026-10-07. It does not read the newest one:
+since 2026-12-11 a summary line can stand between the player line and the grade line, and the
+parser expects the grade right after the player. The fix: line `i` is a card head when it matches
+the player pattern and the grade marker starts line `i+1`, or line `i+1` is not blank and the grade
+marker starts line `i+2`. The scan goes top down and skips a parsed block, so a summary that itself
+contains " — " is never taken for a player. `ParsedCard` gains `grade: GradeLevel`.
+
+### Storing cards
+
+`alert_card`: primary key (`alert_id`, `player_season`, `player_fpl_id`); `event_type` text;
+`grade` text (`high` | `medium` | `low`); `anchor_x_id` bigint → `tweet.x_id`; foreign keys to
+`alert` and `player` as in `alert_post`; all columns not null.
+
+`store.py` gains `IncludedCard(player_season, player_fpl_id, event_type, grade, anchor_x_id)` and
+`record_alert(..., cards: Sequence[IncludedCard] = ())`, written inside the existing
+`engine.begin()` block. `service.py` gains `card_rows(reports)` with the conditions of
+`render._card` and `group_cards`: an anchor, a grade, and an event type in `GROUP_ORDER`. `run_slot`
+and `run_breaking` pass it. A test compares the stored cards with `parse_cards(message.text)`, so
+the stored cards cannot drift from the shown ones.
+
+### The backfill
+
+`backfill_cards(engine) -> BackfillResult(added, existing, skipped: Counter)`. It goes over the
+(alert, player) pairs of `alert_post` for alerts with status `sent` (rehearsals too: harmless, as
+they are never settled). Going by pair and not by parsed card gives each missing card exactly one
+reason, and makes the number match AC17. For a pair without a card: find the parsed cards whose
+name equals the player's `web_name` and whose first source (the anchor) is one of his posts in that
+alert. Exactly one → insert with `ON CONFLICT DO NOTHING`. Otherwise one skip reason:
+
+- `no_email` — no `delivery_log` row;
+- `no_card_in_text` — no card matches;
+- `ambiguous` — more than one card matches, or the matching card also fits another player of the
+  alert with the same name and post;
+- `unknown_category` — the label is not in the content file.
+
+### The ground truth
+
+`load_season_results(session, season)` reads all `player_gameweek_result` rows of the season with
+the fixtures and gives `SeasonResults`:
+
+- `PlayerMatch(fixture_id, gameweek, kickoff_at, minutes: int | None, started: bool | None)`, one
+  per `explain` entry whose fixture has a kickoff. The fixtures come from `explain` and not from
+  the player's club, so a transfer between clubs does not change his past.
+- Minutes of a match: the `minutes` stat of its `explain` entry (missing = 0); with one match in the
+  gameweek, the row's `minutes`.
+- `started` for match `m` of a gameweek with `n` matches, in this order: `starts == 0` → False;
+  `starts == n` → True; 0 minutes in `m` → False; minutes only in `m` and `starts == 1` → True;
+  otherwise None. `n` counts the `explain` entries.
+- `settle_match(player, gameweek, deadline_at)` → the earliest match of that gameweek with a kickoff
+  after the deadline, or the reason `no_result` (no row) or `no_match` (no such match).
+- `matches_before(player, moment)` → his matches with an earlier kickoff, newest first. For a
+  gameweek with no result rows at all, the fixtures of his current club count as matches with
+  unknown minutes and start, so a gap in the data is never read as "the match before that".
+
+`settled_gameweeks(session)` → current season, `finished`, `data_checked`, with at least one result
+row; each with its `AlertDeadline` (`deadline_key(season, gw)`).
+
+**A double gameweek and `out`.** AC2 leaves the *start* unsettled in "any other case". A player in
+that case has minutes in the first match, and AC7 judges `out` by minutes alone. So an `out` item
+is settled there (wrong), while `benched`, `confirmed_starter`, `doubt` and `available` items are
+unsettled with the reason `start_unknown`. Dropping `out` items there would remove only wrong ones
+and raise the accuracy.
+
+### Scoring
+
+- `verdict(event_type, match) -> bool | None`: `out` → 0 minutes; `benched` → not started;
+  `confirmed_starter` → started; None = start unknown.
+- Naive rule: the same player's last match before the settled one. It is right when "played"
+  (for `out`) or "started" (for the other two) is the same in both matches. No previous match, or an
+  unknown value in it → left out of the naive figure and counted as `naive_missing`.
+- `wilson(right, total) -> tuple[float, float]` with `z = NormalDist().inv_cdf(0.975)` and the result
+  clipped to 0–1.
+- `Score`: right, total, posts (distinct `x_id`), gameweeks, naive right, naive total, naive missing.
+  Every accuracy in the report is a `Score`, so the naive figure always stands beside it.
+- `doubt` and `available` go to `Descriptive(settled, started, played)` and never to a `Score`.
+
+### Claims
+
+The window of a past deadline: `alert_window_start(session, deadline_at - 1 µs, deadline, config)`.
+The microsecond matters: `previous_gameweek_end` takes the latest gameweek with a deadline at or
+before the moment, so the deadline itself would select the same gameweek. Claims come from
+`current_extractions(created_from=start, created_until=deadline_at, sources_only=True,
+fresh_lineups_only=True)`; per post and player the first event counts, as in `sql_claims`; the
+account is `counted_account(post, "supports")` with `quoted_authors`, as in `players._claims`. The
+newest by (`created_at`, `x_id`) per account, player and gameweek stays, whatever its type; only
+then are the unscored types set aside (AC6).
+
+Accounts with enough data are ordered by the lower end of the interval, then by handle; the others
+follow, by number of claims.
+
+### Cards and misses
+
+- Last word of the alerts: per gameweek and player, the last `sent` alert (by `as_of`, `id`) that has
+  him in `alert_post` or `alert_card`. If that alert has no card for him, he is `card_not_stored`:
+  not scored, not missed, and an older card is not used in its place.
+- The number named in AC17 is the number of (sent alert, player) pairs with posts and no card in the
+  gameweeks of the report.
+- Players checked (AC18): `manager_pick` positions 1–15 of the members of the configured leagues in
+  the latest gameweek before N with picks, plus `deadline_snapshot_player.selected_by_percent >=
+  config.widely_owned_percent` for N. The query does not join `manager`. A regular starter: at least
+  2 of `matches_before(player, deadline_at)[:3]` have `started` True or None.
+- With no snapshot for a gameweek the report says that widely owned players were not checked.
+- A player whose start is unsettled is counted under its reason and joins no group.
+- Groups of a missed player (AC20), from the window's posts: all current extractions read with
+  `sources_only=False, fresh_lineups_only=False`, and the source posts (`source_post_sql`).
+  1. `missed_leak`: any post with an `out`, `doubt` or `benched` event for him. Each such post is
+     marked `kept` (its event is also in the filtered read of the claims), `dropped by the read-time
+     filters`, or `not a source post` (its author has left the List since).
+  2. `to_check`: a source post with another event for him, or whose text names him.
+  3. `rotation`: none of these.
+- "Names him": the text, `normalise`d and with every non-word character turned into a space,
+  contains one of his names as whole words: `web_name` without a leading initial, the last word of
+  `second_name`, first name + last word, and his aliases from `load_aliases`. Names shorter than 3
+  characters are skipped. A namesake can match; that moves a player to "to check", never hides one.
+
+### The command
+
+```
+uv run python -m app.alerts settle [--gameweeks 6-10] [--details]
+uv run python -m app.alerts backfill-cards
+```
+
+`settle` opens one session whose first statement is
+`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`, so it cannot write and the worker's
+writes do not change the data between two queries. Gameweek numbers outside `settled_gameweeks` →
+`error: gameweek(s) 16 cannot be settled: ...`, exit code 1. No settled gameweek at all and no
+option → a message and exit code 0. `--gameweeks` accepts `8` or `6-10`.
+
+Sections in order: gameweeks covered and gaps; accounts (enough data, then too little); all accounts
+per type; `doubt`/`available`; alerts in total, per category, per grade; misses per gameweek and per
+group; unsettled items by reason; cards not stored with the backfill command; the note of AC11.
+A row of the account table:
+
+```
+account           right        95%       naive       claims  posts  GWs
+somereporter      16/20 80%    58-92%    12/19 63%       20     14    6
+  out             10/12 83%    55-95%     8/12 67%       12      9    5
+```
+
+`--details` adds the wrong claims, the wrong cards and the missed players, each with the gameweek,
+the player, what was claimed, what happened, post links and Warsaw times (`format_local`).
+
+## AC → steps matrix
+
+Test paths are relative to `backend/tests/`.
+
+| AC | Steps | Proving test |
+|----|-------|--------------|
+| AC1 | 5 | `alerts/settlement/test_matches.py::test_the_first_match_after_the_deadline_is_settled` |
+| AC2 | 5 | `alerts/settlement/test_matches.py::test_double_gameweek_start` (one case per rule) |
+| AC3 | 5, 10 | `alerts/settlement/test_matches.py::test_unsettled_reasons`, `alerts/settlement/test_report.py::test_unsettled_items_are_counted_and_not_scored` |
+| AC4 | 5, 10 | `alerts/settlement/test_matches.py::test_settled_gameweeks`, `alerts/settlement/test_cli.py::test_an_unsettled_gameweek_is_an_error` |
+| AC5 | 7 | `alerts/settlement/test_claims.py::test_claims_are_those_alerts_read`, `::test_the_window_of_a_past_deadline` |
+| AC6 | 7 | `alerts/settlement/test_claims.py::test_the_last_word_counts` |
+| AC7 | 6 | `alerts/settlement/test_scoring.py::test_verdict` |
+| AC8 | 6, 10 | `alerts/settlement/test_scoring.py::test_descriptive_types_never_enter_a_score`, `alerts/settlement/test_report.py::test_doubt_and_available_are_described` |
+| AC9 | 6, 10 | `alerts/settlement/test_scoring.py::test_wilson_interval`, `alerts/settlement/test_report.py::test_account_rows` |
+| AC10 | 10 | `alerts/settlement/test_report.py::test_too_little_data` |
+| AC11 | 10 | `alerts/settlement/test_report.py::test_the_report_warns_about_posts` |
+| AC12 | 6, 10 | `alerts/settlement/test_scoring.py::test_naive_rule`, `alerts/settlement/test_report.py::test_account_rows`, `::test_alert_scores` |
+| AC13 | 2, 3 | `alerts/test_stored_cards.py`, `alerts/test_store.py::test_cards_are_written_with_the_alert`; existing `alerts/test_render.py`, `test_slots.py`, `test_breaking.py` stay unchanged and green |
+| AC14 | 1, 4 | `alerts/test_cards.py`, `alerts/test_backfill.py` |
+| AC15 | 8 | `alerts/settlement/test_cards.py::test_the_last_sent_card_counts` |
+| AC16 | 8, 10 | `alerts/settlement/test_report.py::test_alert_scores` |
+| AC17 | 8, 10 | `alerts/settlement/test_cards.py::test_a_card_that_is_not_stored`, `alerts/settlement/test_report.py::test_cards_not_stored_name_the_backfill` |
+| AC18 | 9 | `alerts/settlement/test_misses.py::test_players_checked`, `::test_regular_starter` |
+| AC19 | 9 | `alerts/settlement/test_misses.py::test_warned_reassured_missed` |
+| AC20 | 9 | `alerts/settlement/test_misses.py::test_groups_of_a_missed_player` |
+| AC21 | 9, 10 | `alerts/settlement/test_misses.py::test_a_gameweek_without_alerts_is_a_gap` |
+| AC22 | 10 | `alerts/settlement/test_cli.py::test_range`, `::test_details_list_links_and_warsaw_times` |
+| AC23 | 10 | `alerts/settlement/test_cli.py::test_the_report_only_reads`, `::test_no_llm_and_no_private_name` |
+| AC24 | 10 | `alerts/settlement/test_cli.py::test_nothing_to_settle`, `::test_nothing_scored` |
+| AC25 | 11 | `test_docs.py::test_settlement_is_documented` |
+| AC26 | — | manual |
+
+## Steps
+
+All commands run from `backend/`. In every step the named tests are written and run (red) before the
+product code. Run one command per shell call: the pipeline guard refuses long compound commands.
+
+- [ ] 1. Move the card parser to `app/alerts/cards.py` and the layouts to the content file, add the
+      grade and the summary line — files: `app/alerts/cards.py`,
+      `app/content/alert_card_layouts.toml`, `app/alerts/evaluation/building.py`,
+      `app/alerts/evaluation/cases.py` (drop `CATEGORY_LABELS_PATH`),
+      `evals/alert_summary/v1/category_labels.toml` and `layout.toml` (deleted),
+      `tests/alerts/test_cards.py`, `tests/alerts/evaluation/test_building.py` (imports only),
+      `docs/EVALUATION.md` (line ~371) and `docs/reports/alert-summary-eval-v1.md` (line ~37): the
+      new place of the labels.
+      Tests: one body per layout — 2026-10-07 (old labels, general reversal line), 2026-10-31
+      (`available` with its old label), 2026-11-01 (colour labels, a reversal with a link and one
+      with a flag), 2026-12-11 (a summary line, and a summary with " — " in it); each asserts name,
+      label → event type, grade and anchor; all three grades; the current template through
+      `render_alert` with and without a summary.
+      Automatic verification: `uv run pytest -q tests/alerts/test_cards.py tests/alerts/evaluation tests/alerts/test_no_polish_literals.py tests/test_docs.py`
+- [ ] 2. Migration `0016_alert_card.py` and the model `AlertCard` — files:
+      `migrations/versions/0016_alert_card.py`, `app/alerts/models.py`,
+      `tests/db/test_migrations.py`. New test `test_alert_card_migration_adds_only_new_table` in the
+      pattern of the `0015` test (upgrade, unchanged other tables, downgrade). Add `"alert_card"`
+      wherever the older tests subtract `"alert_summary"` from the metadata tables (lines ~62, ~697,
+      ~829, ~929). Only test containers are migrated, never the Compose database.
+      Automatic verification: `uv run pytest -q -n auto tests/db/test_migrations.py`
+- [ ] 3. Store the cards with the alert — files: `app/alerts/store.py`, `app/alerts/service.py`,
+      `app/alerts/breaking.py`, `tests/alerts/test_store.py`, `tests/alerts/test_stored_cards.py`.
+      Tests: a digest, a news and a breaking alert store exactly the cards `parse_cards` finds in the
+      sent text; a failed delivery stores them too; a skipped slot stores none; a report with no
+      anchor stores none; a duplicate key adds nothing; an error while writing cards leaves no
+      `alert` row (one transaction).
+      Automatic verification: `uv run pytest -q -n auto tests/alerts`
+- [ ] 4. The backfill and its command — files: `app/alerts/backfill.py`, `app/alerts/cli.py`,
+      `tests/alerts/test_backfill.py`. Tests: an alert of each layout gives its cards; a second run
+      adds 0 and reports them as already stored; a stored card that differs from the text stays as it
+      is; one test per skip reason, with two namesakes sharing an anchor post for `ambiguous`; failed
+      and skipped alerts are left alone; the command prints added, already stored and skipped by
+      reason.
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/test_backfill.py tests/alerts/test_cli.py`
+- [ ] 5. The ground truth — files: `app/alerts/settlement/__init__.py`,
+      `app/alerts/settlement/matches.py`, `tests/alerts/settlement/__init__.py`,
+      `tests/alerts/settlement/helpers.py` (seeds gameweeks, fixtures, results with `explain`, on
+      top of `tests/corroboration/helpers.py`), `tests/alerts/settlement/test_matches.py`. Tests:
+      single gameweek; each double gameweek rule, with `starts` 0, 1 and 2; a match before the
+      deadline is not the settled one; both unsettled reasons; a player whose club changed keeps his
+      past matches; a gameweek with no result rows gives unknown matches; a player with no row in a
+      gameweek that has rows gets none; unfinished, unchecked, result-less and last-season gameweeks
+      are not settled.
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_matches.py`
+- [ ] 6. Scoring — files: `app/alerts/settlement/scoring.py`,
+      `tests/alerts/settlement/test_scoring.py`. Pure functions, no database. Tests: every verdict
+      both ways, with an `out` player who came on (wrong) and a `benched` one with 0 minutes (right);
+      an unknown start leaves `out` wrong and the other types unsettled; Wilson 16/20 → 58–92% and
+      3/3 → 44–100%; the naive rule right, wrong and missing for "played" and for "started".
+      Automatic verification: `uv run pytest -q tests/alerts/settlement/test_scoring.py`
+- [ ] 7. Claims per account — files: `app/alerts/settlement/claims.py`,
+      `tests/alerts/settlement/test_claims.py`. Tests: an off-list post, a stale line-up, an event
+      with `for_next_pl_match = false`, an unlinked event, a post before the window and one at the
+      deadline are left out; a repost counts for its author and a quote for the quoted account; the
+      window starts at the end of the previous gameweek and not of the same one; `out` then
+      `confirmed_starter` scores the second; `out` then `doubt` scores nothing.
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_claims.py`
+- [ ] 8. The last card per player — files: `app/alerts/settlement/cards.py`,
+      `tests/alerts/settlement/test_cards.py`. Tests: a digest card followed by a news card and a
+      breaking card; a later failed alert and a rehearsal are ignored; a last alert with posts and no
+      card gives `card_not_stored` even when an older card exists; the pair count of AC17.
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_cards.py`
+- [ ] 9. Misses — files: `app/alerts/settlement/misses.py`,
+      `tests/alerts/settlement/test_misses.py`. Tests: league picks of gameweek N are not used, only
+      the latest before N; a player of another league is not checked; ownership at and below the
+      threshold, from the snapshot and not from `player`; 2 of 3 and 1 of 3 starts, an unknown start
+      counted as started; each last card type → warned or reassured; `card_not_stored` is not missed;
+      the three groups, with a kept leak, a dropped one, one from an author no longer on the List, an
+      `available` event, a name in the text with and without an initial, accents and a hashtag, and
+      a name inside a longer word that must not match; a gameweek with no sent alert gives a gap.
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_misses.py`
+- [ ] 10. The report and the `settle` command — files: `app/alerts/settlement/report.py`,
+      `app/alerts/cli.py`, `app/alerts/schedule.py` (`parse_gameweek_range`, used by
+      `app/alerts/evaluation/cli.py` too), `tests/alerts/settlement/test_report.py`,
+      `tests/alerts/settlement/test_cli.py`. Tests: those of the matrix; 19/20 claims and 4/5
+      gameweeks at the threshold; per-type rows add up to the total; `test_the_report_only_reads`
+      records the statements (pattern: `test_the_build_reads_only`) and expects the read-only
+      transaction first and no write; `test_no_llm_and_no_private_name` passes a `make_runtime` and
+      `make_summary` that raise, seeds a league with the ID 987654 and made-up names, and expects none
+      of them in the output with `--details`.
+      Automatic verification: `uv run pytest -q -n auto tests/alerts tests/test_module_boundaries.py`
+- [ ] 11. Documents — files: `docs/DECISIONS.md` (one row: what is scored, the last word as the unit,
+      20 claims from 5 gameweeks, the definition of a miss and its groups, stored alert cards, `out`
+      settled by minutes in a double gameweek), `docs/DEVELOPMENT.md` (a subsection "Leak settlement"
+      under "Alerts" with both commands and how to read the report), `docs/DEPLOYMENT.md` (migration
+      `0016`, run before the worker starts on this version, then the backfill once),
+      `docs/ROADMAP.md` (the first Stage 4 item becomes two: `[x]` part 1 with the SPEC link, `[ ]`
+      part 2 with what is left), `tests/test_docs.py`.
+      Automatic verification: `uv run pytest -q tests/test_docs.py tests/test_readme.py tests/test_deployment.py`
+- [ ] 12. The end-to-end run described below, the result recorded in "Definition of Done" — files:
+      `specs/024-leak-settlement-report/PLAN.md`.
+      Automatic verification: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`
+
+## Risks and traps
+
+- **The order of the migration and the worker.** The worker writes `alert_card` with every alert. On
+  the old schema the e-mail goes out and recording it fails. DEPLOYMENT and the manual steps say:
+  stop the worker, migrate, start.
+- **`backend/.env` points at the Compose database, which is production.** Never run `settle`,
+  `backfill-cards` or `alembic` from this step list without an explicit `DATABASE_URL` of a throwaway
+  container; an environment variable wins over `.env`.
+- **The parser is shared with evaluation set v1.** `cases.jsonl` and `meta.json` must not change; the
+  set is not rebuilt.
+- **`test_no_polish_literals.py` covers `app/alerts/`**: markers and labels stay in the content file.
+- **`test_current_extraction_sql_lives_once`**: use `current_extractions`, do not copy its SQL.
+- **Season-wide data.** `SeasonResults` loads about 10 000 rows once; do not query per player.
+- **Kickoff times are today's.** A previous gameweek's match moved after the alert was sent shifts the
+  window slightly. Accepted: the schedule history is not stored.
+- **Time zones:** comparisons in UTC, Warsaw only in `format_report`.
+
+## End-to-end verification
+
+### Automatic (performed by /pipeline:implement)
+
+1. `tests/alerts/settlement/test_end_to_end.py` (written in step 10, part of the full suite): through
+   the real `run_slot` with a fake channel, send a digest for a seeded gameweek, delete its
+   `alert_card` rows, run `backfill-cards`, add fixtures and results, run `settle --details`. Expected:
+   the same cards as before the deletion, one right and one wrong card, one missed player with a post
+   link, exit code 0.
+2. On a throwaway container, one command per call:
+   - `docker run --rm -d --name gp-024 -e POSTGRES_PASSWORD=x -p 127.0.0.1:55432:5432 pgvector/pgvector:pg16`
+   - `DATABASE_URL=postgresql://postgres:x@127.0.0.1:55432/postgres uv run alembic upgrade head` → ends
+     at `0016`
+   - `DATABASE_URL=postgresql://postgres:x@127.0.0.1:55432/postgres uv run python -m app.alerts backfill-cards`
+     → 0 added, exit code 0
+   - `DATABASE_URL=postgresql://postgres:x@127.0.0.1:55432/postgres uv run python -m app.alerts settle`
+     → says there is no settled gameweek, exit code 0
+   - the same with `--gameweeks 6` → an error naming gameweek 6, exit code 1
+   - `docker stop gp-024`
+3. The full verification of step 12 is green.
+
+### Manual (performed by the owner)
+
+- After the merge: stop the worker, then in `backend/` run `uv run alembic upgrade head`,
+  `uv run python -m app.alerts backfill-cards` and start the worker again.
+  Pass when: `uv run alembic current` shows `0016 (head)`, and a second
+  `uv run python -m app.alerts backfill-cards` adds 0 cards.
+- Run `uv run python -m app.alerts settle --details` and check 5 wrong cards and 5 missed players
+  against the real line-ups.
+  Pass when: in `settle --details`, what the report says happened (started, minutes) agrees with the
+  match page for all 10, and the linked posts are about these players.
+
+## Definition of Done
+
+- [ ] all steps ticked
+- [ ] `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto` fully green
+- [ ] end-to-end verification (automatic) performed, result recorded here
+- [ ] `docs/ROADMAP.md` updated; `docs/DECISIONS.md`, `docs/DEVELOPMENT.md` and `docs/DEPLOYMENT.md`
+      updated
+- [ ] spec status: `implemented`
+
+## Owner decisions
+
+_(appended by /pipeline:ship or a stage on escalation, one entry per line: `- YYYY-MM-DD — <stage> — `<kind>` — <question> — <decision>`, with the kind `decision`, `permission` or `tooling`; a final-review gate entry has the kind `gate` and ends with `accepted`: F1, F2; `rejected`: F3, `none` for an empty list)_
+
+## Review log
+
+_(filled in by /pipeline:plan-review — one list item per finding, starting with its severity in backticks: `- `blocker` — …`, `major` or `minor`; with no finding, the one item `- `none` — no findings`)_
+
+## Deviations
+
+_(filled in by /pipeline:implement — one entry per deviation, with its rationale: `- `minor` — …` or `- `major` — …`)_
+
+## Final review
+
+_(filled in by /pipeline:final-review — one line per finding: `- **F<n>** `<blocker|worth-fixing|nit>` — …`)_
