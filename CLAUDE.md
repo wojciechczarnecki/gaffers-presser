@@ -54,6 +54,18 @@ or dependencies): mini plan in the conversation → implementation → full veri
   system runs locally, the Compose database is production — see the iron rules);
   deleting files or data outside the plan's scope; adding a new dependency.
 
+### Working with the owner
+
+- **Explain before asking.** When a design question touches an ML, RAG or evaluation topic that
+  is new to the owner, first explain it from the basics with the trade-offs, in plain
+  conversation; ask for the decision once the owner understands the choice.
+- **An audit covers every module.** Say at the start, not at the end, which parts are only
+  skimmed.
+- **No manual labelling by default.** Prefer deterministic checks and the session judge
+  (`docs/EVALUATION.md`); the owner reviews at most a small sample.
+- **Estimate a subagent fan-out first** (tokens per agent × agents) and warn when it may reach
+  the session limit.
+
 ### Git — agents on working branches, `main` belongs to the owner
 
 The agent creates the lane's branch, commits, pushes and opens the PR (`gh pr create`).

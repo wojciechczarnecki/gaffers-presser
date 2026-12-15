@@ -8,7 +8,8 @@ the session. Decided on 2026-10-12 (DECISIONS) for the presser model comparison 
 
 - A model comparison or a prompt check that a person starts and watches. The judge is then
   about 90% of the paid cost (the presser test split: writers about $0.8 for five models,
-  the API judge about $6), and the owner's budget for one check is about $5.
+  the API judge about $6), and the owner's budget for one check is about $5. An embedding
+  comparison has its own cap of $1 for the whole run, and cheaper is preferred.
 - Not for unattended runs (an evaluation regression in CI, Stage 6): nobody is there to run
   the session, so those keep an API judge.
 
@@ -32,6 +33,13 @@ the session. Decided on 2026-10-12 (DECISIONS) for the presser model comparison 
   candidate (the API judge `openai/gpt-6.1-sol` with `openai/gpt-6-luna`, the session judge
   with `anthropic/claude-haiku-5.5`); the report names the overlap, and the owner's
   `judge-review` on sampled pressers measures the judge's agreement either way.
+
+## When a model keeps breaking a prompt rule
+
+After one or two prompt changes that do not help, stop: keep the rule simple or drop it, and
+count the slip as a metric in the next model comparison. Do not reshape the input data (the
+presser's fact sheet) to force one model's behaviour, because another model may follow the rule;
+data changes are for data that is missing or ambiguous. Remove prompt rules that had no effect.
 
 ## The presser procedure
 
