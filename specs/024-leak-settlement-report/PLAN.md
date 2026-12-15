@@ -307,12 +307,12 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       gameweek that has rows gets none; unfinished, unchecked, result-less and last-season gameweeks
       are not settled.
       Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_matches.py` `iterations: 0`
-- [ ] 6. Scoring — files: `app/alerts/settlement/scoring.py`,
+- [x] 6. Scoring — files: `app/alerts/settlement/scoring.py`,
       `tests/alerts/settlement/test_scoring.py`. Pure functions, no database. Tests: every verdict
       both ways, with an `out` player who came on (wrong) and a `benched` one with 0 minutes (right);
       an unknown start leaves `out` wrong and the other types unsettled; Wilson 16/20 → 58–92% and
       3/3 → 44–100%; the naive rule right, wrong and missing for "played" and for "started".
-      Automatic verification: `uv run pytest -q tests/alerts/settlement/test_scoring.py`
+      Automatic verification: `uv run pytest -q tests/alerts/settlement/test_scoring.py` `iterations: 1`
 - [ ] 7. Claims per account — files: `app/alerts/settlement/claims.py`,
       `tests/alerts/settlement/test_claims.py`. Tests: an off-list post, a stale line-up, an event
       with `for_next_pl_match = false`, an unlinked event, a post before the window and one at the
