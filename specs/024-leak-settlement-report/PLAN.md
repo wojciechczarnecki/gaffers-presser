@@ -599,3 +599,8 @@ No BACKLOG item was delivered by this spec. Items whose trigger concerns the set
 #59, #63, #64) wait for part 2 and the prompt-fix item of Stage 4.
 
 Full verification after the fixes: 3031 passed, ruff clean.
+
+CI of PR #58 (2026-12-15): `backend` and `image` pass; `backend-audit` (Security) fails on four
+advisories for `orjson` 3.12.0 (PYSEC-2026-4403 to 4406), a transitive dependency of `langgraph-sdk`
+and `langsmith`. This branch does not change the dependencies, `main` has failed the same job since
+2026-12-11, and the latest release, 3.13.0, is affected too. Escalated to the owner.
