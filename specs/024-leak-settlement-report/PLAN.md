@@ -313,13 +313,13 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       an unknown start leaves `out` wrong and the other types unsettled; Wilson 16/20 → 58–92% and
       3/3 → 44–100%; the naive rule right, wrong and missing for "played" and for "started".
       Automatic verification: `uv run pytest -q tests/alerts/settlement/test_scoring.py` `iterations: 1`
-- [ ] 7. Claims per account — files: `app/alerts/settlement/claims.py`,
+- [x] 7. Claims per account — files: `app/alerts/settlement/claims.py`,
       `tests/alerts/settlement/test_claims.py`. Tests: an off-list post, a stale line-up, an event
       with `for_next_pl_match = false`, an unlinked event, a post before the window and one at the
       deadline are left out; a repost counts for its author and a quote for the quoted account; the
       window starts at the end of the previous gameweek and not of the same one; `out` then
       `confirmed_starter` scores the second; `out` then `doubt` scores nothing.
-      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_claims.py`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_claims.py` `iterations: 0`
 - [ ] 8. The last card per player — files: `app/alerts/settlement/cards.py`,
       `tests/alerts/settlement/test_cards.py`. Tests: a digest card followed by a news card and a
       breaking card; a later failed alert and a rehearsal are ignored; a last alert with posts and no
