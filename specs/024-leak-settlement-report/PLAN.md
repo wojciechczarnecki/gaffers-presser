@@ -290,13 +290,13 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       anchor stores none; a duplicate key adds nothing; an error while writing cards leaves no
       `alert` row (one transaction).
       Automatic verification: `uv run pytest -q -n auto tests/alerts` `iterations: 1`
-- [ ] 4. The backfill and its command — files: `app/alerts/backfill.py`, `app/alerts/cli.py`,
+- [x] 4. The backfill and its command — files: `app/alerts/backfill.py`, `app/alerts/cli.py`,
       `tests/alerts/test_backfill.py`. Tests: an alert of each layout gives its cards; a second run
       adds 0 and reports them as already stored; a stored card that differs from the text stays as it
       is; one test per skip reason, with two namesakes sharing an anchor post for `ambiguous`; failed
       and skipped alerts are left alone; the command prints added, already stored and skipped by
       reason.
-      Automatic verification: `uv run pytest -q -n auto tests/alerts/test_backfill.py tests/alerts/test_cli.py`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/test_backfill.py tests/alerts/test_cli.py` `iterations: 0`
 - [ ] 5. The ground truth — files: `app/alerts/settlement/__init__.py`,
       `app/alerts/settlement/matches.py`, `tests/alerts/settlement/__init__.py`,
       `tests/alerts/settlement/helpers.py` (seeds gameweeks, fixtures, results with `explain`, on

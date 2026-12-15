@@ -8,6 +8,7 @@ import typer
 from sqlalchemy import Engine
 from sqlmodel import Session
 
+from app.alerts.backfill import backfill_cards
 from app.alerts.config import AlertConfig, AlertSettings, parse_alert_config
 from app.alerts.latency import format_report, has_alerts, latest_deadline_key, post_latencies
 from app.alerts.schedule import (
@@ -226,6 +227,19 @@ def preview(
     if html is not None and draft.message.html is not None:
         html.write_text(draft.message.html, encoding="utf-8")
         typer.echo(f"HTML written to {html}")
+
+
+@app.command(
+    name="backfill-cards",
+    help="Fill the stored cards of the alerts sent before they were stored, from their e-mails.",
+)
+def backfill_cards_command(ctx: typer.Context) -> None:
+    result = backfill_cards(db_engine(get_deps(ctx)))
+    typer.echo(f"Cards added: {result.added}")
+    typer.echo(f"Cards already stored: {result.existing}")
+    typer.echo(f"Cards skipped: {sum(result.skipped.values())}")
+    for reason, count in sorted(result.skipped.items()):
+        typer.echo(f"  {reason}: {count}")
 
 
 def main() -> None:
