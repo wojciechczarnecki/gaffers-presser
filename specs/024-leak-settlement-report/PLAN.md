@@ -12,6 +12,10 @@
   send an alert and then fail to record it; the e-mail parser misses cards that carry the summary
   line added on 2026-12-11, which step 1 fixes; a post naming a player is found by his surname, so
   the "to check" group can hold posts about a namesake.
+- **A reading of the SPEC to know about:** when a double gameweek leaves it unknown whether a player
+  started the first match, he still has minutes in it, so an `out` claim or card is counted as wrong;
+  only the other types are unsettled (AC2 speaks of the start, AC7 judges `out` by minutes). No
+  gameweek settled so far is affected unless it is a double one.
 - **New dependency:** no
 - **Data migration:** yes — migration `0016` adds the table `alert_card`, and the backfill command
   fills it from `delivery_log`; existing rows do not change. Accepted in SPEC → "Owner decisions"
@@ -197,11 +201,18 @@ uv run python -m app.alerts backfill-cards
 `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`, so it cannot write and the worker's
 writes do not change the data between two queries. Gameweek numbers outside `settled_gameweeks` →
 `error: gameweek(s) 16 cannot be settled: ...`, exit code 1. No settled gameweek at all and no
-option → a message and exit code 0. `--gameweeks` accepts `8` or `6-10`.
+option → a message and exit code 0. `--gameweeks` accepts `8` or `6-10`. The league IDs come from
+`deps.league_ids_raw` through `parse_league_ids`, as in `preview`, and are read only once there is a
+gameweek to settle: a missing or invalid `FPL_LEAGUE_IDS` is then an error with exit code 1 that
+does not repeat the value.
 
 Sections in order: gameweeks covered and gaps; accounts (enough data, then too little); all accounts
-per type; `doubt`/`available`; alerts in total, per category, per grade; misses per gameweek and per
+per type; `doubt`/`available`; alerts in total, per scored category, per grade, then
+the `doubt` and `available` cards described in the same way as the claims (settled, started, played);
+misses per gameweek and per
 group; unsettled items by reason; cards not stored with the backfill command; the note of AC11.
+Under each table of accuracies stands the number of its items left out of the naive figure because
+the previous match is not known (AC12).
 A row of the account table:
 
 ```
@@ -326,7 +337,10 @@ product code. Run one command per shell call: the pipeline guard refuses long co
 - [ ] 10. The report and the `settle` command — files: `app/alerts/settlement/report.py`,
       `app/alerts/cli.py`, `app/alerts/schedule.py` (`parse_gameweek_range`, used by
       `app/alerts/evaluation/cli.py` too), `tests/alerts/settlement/test_report.py`,
-      `tests/alerts/settlement/test_cli.py`. Tests: those of the matrix; 19/20 claims and 4/5
+      `tests/alerts/settlement/test_cli.py`, `tests/alerts/settlement/test_end_to_end.py` (scenario 1
+      of "End-to-end verification"). Tests: those of the matrix; `doubt` and `available` cards are
+      described and enter no accuracy; the number of items with no known previous match is printed; a
+      missing `FPL_LEAGUE_IDS` is an error; 19/20 claims and 4/5
       gameweeks at the threshold; per-type rows add up to the total; `test_the_report_only_reads`
       records the statements (pattern: `test_the_build_reads_only`) and expects the read-only
       transaction first and no write; `test_no_llm_and_no_private_name` passes a `make_runtime` and
@@ -360,6 +374,12 @@ product code. Run one command per shell call: the pipeline guard refuses long co
 - **Season-wide data.** `SeasonResults` loads about 10 000 rows once; do not query per player.
 - **Kickoff times are today's.** A previous gameweek's match moved after the alert was sent shifts the
   window slightly. Accepted: the schedule history is not stored.
+- **The List is today's.** `source_post_sql` uses the latest List membership, so the claims of an
+  account that has left the List are not in the account table, although past alerts used them.
+  Accepted: AC5 asks for the claims alerts read, and the cards keep their own stored anchors.
+- **A send that was not recorded.** If recording fails after the e-mail went out, the next pass
+  builds a new draft, delivery answers `already_sent`, and the posts and cards of the new draft are
+  recorded; they can differ from the e-mail. `alert_post` already behaves this way; not changed here.
 - **Time zones:** comparisons in UTC, Warsaw only in `format_report`.
 
 ## End-to-end verification
@@ -373,6 +393,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
    link, exit code 0.
 2. On a throwaway container, one command per call:
    - `docker run --rm -d --name gp-024 -e POSTGRES_PASSWORD=x -p 127.0.0.1:55432:5432 pgvector/pgvector:pg16`
+   - `docker exec gp-024 pg_isready -U postgres -h 127.0.0.1`, repeated until it accepts connections
    - `DATABASE_URL=postgresql://postgres:x@127.0.0.1:55432/postgres uv run alembic upgrade head` → ends
      at `0016`
    - `DATABASE_URL=postgresql://postgres:x@127.0.0.1:55432/postgres uv run python -m app.alerts backfill-cards`
@@ -409,7 +430,44 @@ _(appended by /pipeline:ship or a stage on escalation, one entry per line: `- YY
 
 ## Review log
 
-_(filled in by /pipeline:plan-review — one list item per finding, starting with its severity in backticks: `- `blocker` — …`, `major` or `minor`; with no finding, the one item `- `none` — no findings`)_
+2026-12-15 — plan review.
+
+Findings:
+
+- `major` — The plan settles an `out` item as wrong in a double gameweek whose start is unknown, while
+  AC2 says "any other case is unsettled". The reading holds (AC2 defines the start, AC7 judges `out`
+  by minutes, and the minutes are known), but the owner could not see it: added to "Owner summary".
+- `minor` — `test_end_to_end.py` was said to be written in step 10 but was missing from that step's
+  files and tests: added.
+- `minor` — The report's sections did not say where `doubt` and `available` cards are shown (AC15,
+  AC8) or where the items with no known previous match are counted (AC12): both added, with tests.
+- `minor` — The source of the league IDs for AC18 and the behaviour without `FPL_LEAGUE_IDS` were not
+  defined, and an early check would break AC24: defined, with a test.
+- `minor` — Two effects were passed over: accounts that left the List disappear from the account
+  table, and an `already_sent` retry records the cards of a new draft. Both added to the risks as
+  accepted.
+- `minor` — The end-to-end run migrated the container right after `docker run`, before PostgreSQL
+  accepts connections: a readiness check added.
+
+Checked and found correct:
+
+- Every AC has steps and a proving test, AC26 is manual; no step depends on a later one.
+- The window of a past deadline: `previous_gameweek_end` selects by `deadline_at <= as_of`, so the
+  microsecond is needed, and it is enough.
+- The recorded GW1-GW3 payloads: all 1890 players have an `explain` entry with a `minutes` stat. They
+  hold no double gameweek, so those rules rest on synthetic tests.
+- The template history since 2026-10-07: a group heading is followed by a blank line and has no
+  " — ", so the two-line look-ahead of the parser finds no false card; the summary line is the only
+  layout the current parser misses. The labels and grade markers cover all versions.
+- The conditions of `card_rows` against `_card` and `group_cards`; `record_alert` is one transaction.
+- The places in `test_migrations.py` that need `alert_card`, and the two users of the moved files
+  (`cases.py`, `building.py`); the Docker image has no `evals/`.
+- Module edges: `alerts` may import everything the new package uses.
+- The Wilson examples (16/20, 3/3, 10/12); the read-only transaction as the first statement.
+- No new dependency. The migration and the backfill are accepted in SPEC, "Owner decisions".
+
+Decision: the plan is ready, because every AC is covered, no blocker was found, and the only
+migration is already accepted by the owner.
 
 ## Deviations
 
