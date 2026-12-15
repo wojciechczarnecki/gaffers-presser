@@ -35,7 +35,8 @@ def last_cards(session: Session, season: str, gameweeks: list[int]) -> LastCards
     has posts for him and no stored card he is `not_stored`: an older card is not used."""
     rows = session.execute(
         text(
-            "SELECT a.id, a.as_of, CAST(substring(a.deadline_key FROM '[0-9]+$') AS int) AS gameweek,"
+            "SELECT a.id, a.as_of,"
+            " CAST(substring(a.deadline_key FROM '[0-9]+$') AS int) AS gameweek,"
             " pair.player_fpl_id, c.event_type, c.grade, c.anchor_x_id"
             " FROM alert a"
             " JOIN (SELECT alert_id, player_season, player_fpl_id FROM alert_post"

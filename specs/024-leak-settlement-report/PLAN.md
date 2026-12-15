@@ -325,7 +325,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       breaking card; a later failed alert and a rehearsal are ignored; a last alert with posts and no
       card gives `card_not_stored` even when an older card exists; the pair count of AC17.
       Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_cards.py` `iterations: 1`
-- [ ] 9. Misses — files: `app/alerts/settlement/misses.py`,
+- [x] 9. Misses — files: `app/alerts/settlement/misses.py`,
       `tests/alerts/settlement/test_misses.py`. Tests: league picks of gameweek N are not used, only
       the latest before N; a player of another league is not checked; ownership at and below the
       threshold, from the snapshot and not from `player`; 2 of 3 and 1 of 3 starts, an unknown start
@@ -333,7 +333,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       the three groups, with a kept leak, a dropped one, one from an author no longer on the List, an
       `available` event, a name in the text with and without an initial, accents and a hashtag, and
       a name inside a longer word that must not match; a gameweek with no sent alert gives a gap.
-      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_misses.py`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_misses.py` `iterations: 0`
 - [ ] 10. The report and the `settle` command — files: `app/alerts/settlement/report.py`,
       `app/alerts/cli.py`, `app/alerts/schedule.py` (`parse_gameweek_range`, used by
       `app/alerts/evaluation/cli.py` too), `tests/alerts/settlement/test_report.py`,
