@@ -297,7 +297,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       and skipped alerts are left alone; the command prints added, already stored and skipped by
       reason.
       Automatic verification: `uv run pytest -q -n auto tests/alerts/test_backfill.py tests/alerts/test_cli.py` `iterations: 0`
-- [ ] 5. The ground truth — files: `app/alerts/settlement/__init__.py`,
+- [x] 5. The ground truth — files: `app/alerts/settlement/__init__.py`,
       `app/alerts/settlement/matches.py`, `tests/alerts/settlement/__init__.py`,
       `tests/alerts/settlement/helpers.py` (seeds gameweeks, fixtures, results with `explain`, on
       top of `tests/corroboration/helpers.py`), `tests/alerts/settlement/test_matches.py`. Tests:
@@ -306,7 +306,7 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       past matches; a gameweek with no result rows gives unknown matches; a player with no row in a
       gameweek that has rows gets none; unfinished, unchecked, result-less and last-season gameweeks
       are not settled.
-      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_matches.py`
+      Automatic verification: `uv run pytest -q -n auto tests/alerts/settlement/test_matches.py` `iterations: 0`
 - [ ] 6. Scoring — files: `app/alerts/settlement/scoring.py`,
       `tests/alerts/settlement/test_scoring.py`. Pure functions, no database. Tests: every verdict
       both ways, with an `out` player who came on (wrong) and a `benched` one with 0 minutes (right);
