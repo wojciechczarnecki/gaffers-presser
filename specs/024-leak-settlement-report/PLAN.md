@@ -347,14 +347,14 @@ product code. Run one command per shell call: the pipeline guard refuses long co
       `make_summary` that raise, seeds a league with the ID 987654 and made-up names, and expects none
       of them in the output with `--details`.
       Automatic verification: `uv run pytest -q -n auto tests/alerts tests/test_module_boundaries.py` `iterations: 1`
-- [ ] 11. Documents — files: `docs/DECISIONS.md` (one row: what is scored, the last word as the unit,
+- [x] 11. Documents — files: `docs/DECISIONS.md` (one row: what is scored, the last word as the unit,
       20 claims from 5 gameweeks, the definition of a miss and its groups, stored alert cards, `out`
       settled by minutes in a double gameweek), `docs/DEVELOPMENT.md` (a subsection "Leak settlement"
       under "Alerts" with both commands and how to read the report), `docs/DEPLOYMENT.md` (migration
       `0016`, run before the worker starts on this version, then the backfill once),
       `docs/ROADMAP.md` (the first Stage 4 item becomes two: `[x]` part 1 with the SPEC link, `[ ]`
       part 2 with what is left), `tests/test_docs.py`.
-      Automatic verification: `uv run pytest -q tests/test_docs.py tests/test_readme.py tests/test_deployment.py`
+      Automatic verification: `uv run pytest -q tests/test_docs.py tests/test_readme.py tests/test_deployment.py` `iterations: 0`
 - [ ] 12. The end-to-end run described below, the result recorded in "Definition of Done" — files:
       `specs/024-leak-settlement-report/PLAN.md`.
       Automatic verification: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q -n auto`

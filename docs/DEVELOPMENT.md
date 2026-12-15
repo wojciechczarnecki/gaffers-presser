@@ -266,6 +266,46 @@ uv run python -m app.alerts.evaluation import-judge --run PATH --verdicts DIR/ve
 uv run python -m app.alerts.evaluation summary --split test            # runs, the judged three, the winner
 ```
 
+### Leak settlement
+
+`python -m app.alerts settle` settles the claims of the accounts and the alert cards against the
+real line-ups and prints a report (spec 024; it calls no LLM and no external service, reads in one
+read-only transaction and prints no manager name, team name of a manager or league ID):
+
+```bash
+uv run python -m app.alerts backfill-cards                    # once after migration 0016; safe to repeat
+uv run python -m app.alerts settle                            # every settled gameweek
+uv run python -m app.alerts settle --gameweeks 6-10 --details # a range; list every wrong item
+```
+
+Each alert card is stored in `alert_card` (player, category, grade, anchor post) in the same
+transaction as the alert. `backfill-cards` fills the cards of alerts sent before that from their
+e-mail text, never changes a stored card and prints how many it added, found stored and skipped
+by reason (`no_email`, `no_card_in_text`, `ambiguous`, `unknown_category`). Only finished,
+data-checked gameweeks of the current season with result rows are settled; asking for another one
+is an error with exit code 1. `FPL_LEAGUE_IDS` is read once there is a gameweek to settle.
+
+How to read the report:
+
+- **Accounts.** The newest claim per account, player and gameweek, as alerts read them. `out` is
+  right when the player has 0 minutes, `benched` when he did not start, `confirmed_starter` when
+  he started; `doubt` and `available` only get a description. Each row shows the accuracy, its 95%
+  Wilson interval, the naive rule's accuracy (the player does what he did in his previous match),
+  and the numbers of claims, posts and gameweeks; an account with fewer than 20 claims or 5
+  gameweeks follows the others. Claims from one post are not independent, so an interval may be
+  too narrow.
+- **Alerts.** The last sent card per player and gameweek, in total, per category and per grade
+  (●●●, ●●○, ●○○). A line naming cards that are not stored means the backfill has to be run.
+- **Misses.** Regular starters (2 of their last 3 matches started, an unknown start counting as a
+  start) owned in the configured leagues or widely owned, who did not start. Warned: the last card
+  is `out`, `doubt` or `benched`; reassured: `available` or `confirmed_starter`; missed: no card.
+  A missed player is a missed leak (a post in the alert window said `out`, `doubt` or `benched`,
+  with its fate at read time), to check (a source post names him or has another event for him)
+  or rotation with no leak. A player is found in a post by his surname, so a namesake can move him
+  to "to check".
+- **Unsettled.** Players with no match after the deadline (`no_match`), no result row
+  (`no_result`) or an unknown start in a double gameweek (`start_unknown`) never enter an accuracy.
+
 ## League presser
 
 After each gameweek the worker sends the owner one press conference per

@@ -171,13 +171,15 @@ and each LLM step that produces data has an evaluation set with recorded results
 
 ## Stage 4 — Leak settlement: the system against the real line-ups
 
-- [ ] Settle leaks and alerts against the ground truth stored since Stage 0 (`starts`,
-      `minutes` of the first Premier League match after the deadline), with no LLM cost:
-      per-account accuracy with confidence intervals, shown in alerts above a minimum sample;
-      the alerts' precision and their misses (owned players who did not start and got no
-      alert); each miss triaged as an extraction error, a wrong source, a corroboration error
-      or a late change; settlement outcomes posted as Langfuse scores on the extraction traces
-      (spec: part 1 [024](../specs/024-leak-settlement-report/SPEC.md); part 2 TBD)
+- [x] Settle leaks and alerts against the ground truth stored since Stage 0 (`starts`,
+      `minutes` of the first Premier League match after the deadline), with no LLM cost, part 1:
+      per-account accuracy with Wilson intervals, the alerts' accuracy per category and grade,
+      a naive rule beside each figure, and the misses (regular starters who did not start and got
+      no alert, in three groups), printed by `python -m app.alerts settle`; every alert card is
+      stored in `alert_card` with a backfill (spec: [024](../specs/024-leak-settlement-report/SPEC.md))
+- [ ] Settlement, part 2: the accuracy shown in alerts above a minimum sample; each miss triaged
+      as an extraction error, a wrong source, a corroboration error or a late change; settlement
+      outcomes posted as Langfuse scores on the extraction traces (spec: TBD)
 - [ ] Statistics in the evaluation tooling: bootstrap confidence intervals, paired tests
       between runs on the same cases and the mean over repeated runs, then the threshold
       decisions that rest on gaps inside the noise (BACKLOG #60, #63) (spec: TBD)

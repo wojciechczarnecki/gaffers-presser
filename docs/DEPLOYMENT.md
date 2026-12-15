@@ -181,6 +181,13 @@ below; agents never touch production.
       latency and the Langfuse trace ID); it is a new table only, downgrades cleanly and must be
       run before the worker starts on this version, because the worker writes these rows with
       every alert it records. The owner runs it on the Compose database.
+    - Leak settlement (spec 024): migration `0016` adds the table `alert_card` (the player,
+      category, grade and anchor post of every alert card); it is a new table only, downgrades
+      cleanly and must be run before the worker starts on this version, because the worker writes
+      these rows with every alert it records: stop the worker, run `uv run alembic upgrade head`,
+      start the worker. Then run `uv run python -m app.alerts backfill-cards` once to fill the
+      cards of the alerts sent earlier (a second run adds nothing). The owner runs both on the
+      Compose database.
     - Tweet polling: fast polling (every 20 s) starts `max(90, last minutes slot + 10)` minutes
       before the deadline, that is 90 minutes with the default slots, and no longer depends on
       the first slot. For every slot that falls before that window the poller makes one extra
