@@ -368,8 +368,8 @@ uv run python -m app.corroboration.evaluation evaluate --split test --model MODE
 The alert summary's set v1 (spec 023; ADR 0012) has no manual labelling: the deterministic checks
 reject a line, and the session judge splits each line that would be shown into claims and labels
 them against the card. Commands run from `backend/` as `python -m app.alerts.evaluation <command>`;
-the set lives in `evals/alert_summary/v1` (`cases.jsonl`, `clubs.json`, `meta.json`, the label and
-layout tables the builder parses with). The unit of a call is **one card**, rendered by the
+the set lives in `evals/alert_summary/v1` (`cases.jsonl`, `clubs.json`, `meta.json`; the labels and layout the builder parses with are in
+`app/content/alert_card_layouts.toml`). The unit of a call is **one card**, rendered by the
 production `render_input`.
 
 1. `build-set --gameweeks 6-14` builds the cases read-only from the sent alerts in the database

@@ -5,18 +5,23 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 from sqlmodel import Session
 
+from app.alerts.backfill import backfill_cards
 from app.alerts.config import AlertConfig, AlertSettings, parse_alert_config
 from app.alerts.latency import format_report, has_alerts, latest_deadline_key, post_latencies
 from app.alerts.schedule import (
     alert_deadlines,
     deadline_key,
     next_alert_deadline,
+    parse_gameweek_range,
     resolve_slots,
 )
 from app.alerts.service import AlertsRuntime, build_slot_alert
+from app.alerts.settlement.matches import settled_gameweeks
+from app.alerts.settlement.report import build_report, ranges
+from app.alerts.settlement.report import format_report as format_settlement
 from app.alerts.status import alert_status
 from app.alerts.store import included_origins, last_alert_as_of
 from app.alerts.summary.config import load_summary_settings, resolve_summary_llm
@@ -226,6 +231,65 @@ def preview(
     if html is not None and draft.message.html is not None:
         html.write_text(draft.message.html, encoding="utf-8")
         typer.echo(f"HTML written to {html}")
+
+
+@app.command(
+    name="backfill-cards",
+    help="Fill the stored cards of the alerts sent before they were stored, from their e-mails.",
+)
+def backfill_cards_command(ctx: typer.Context) -> None:
+    result = backfill_cards(db_engine(get_deps(ctx)))
+    typer.echo(f"Cards added: {result.added}")
+    typer.echo(f"Cards already stored: {result.existing}")
+    typer.echo(f"Cards skipped: {sum(result.skipped.values())}")
+    for reason, count in sorted(result.skipped.items()):
+        typer.echo(f"  {reason}: {count}")
+
+
+@app.command(
+    help="Settle leaks and alert cards against the real line-ups and print the accuracy report."
+)
+def settle(
+    ctx: typer.Context,
+    gameweeks: Annotated[
+        str | None, typer.Option("--gameweeks", help="One gameweek or a range, e.g. 6-10.")
+    ] = None,
+    details: Annotated[
+        bool, typer.Option("--details", help="List every wrong claim, wrong card and miss.")
+    ] = False,
+) -> None:
+    deps = get_deps(ctx)
+    engine = db_engine(deps)
+    wanted: list[int] | None = None
+    if gameweeks is not None:
+        try:
+            wanted = parse_gameweek_range(gameweeks)
+        except ValueError:
+            raise fail("--gameweeks must look like 6-10") from None
+    with Session(engine) as session:
+        session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
+        available = settled_gameweeks(session)
+        numbers = [g.gameweek for g in available]
+        if wanted is not None and not set(wanted) <= set(numbers):
+            missing = ranges([gw for gw in wanted if gw not in numbers])
+            raise fail(
+                f"gameweek(s) {missing} cannot be settled: only finished, data-checked"
+                f" gameweeks of the current season with results are settled"
+                f" (settled: {ranges(numbers) or 'none'})"
+            )
+        chosen = [g for g in available if wanted is None or g.gameweek in wanted]
+        if not chosen:
+            typer.echo("No settled gameweek yet: nothing to report.")
+            return
+        try:
+            league_ids = parse_league_ids(deps.league_ids_raw)
+        except AppError as exc:
+            raise fail(str(exc)) from None
+        season = current_season(session)
+        assert season is not None
+        data = build_report(session, season, league_ids, deps.config, chosen)
+    for line in format_settlement(data, details):
+        typer.echo(line)
 
 
 def main() -> None:

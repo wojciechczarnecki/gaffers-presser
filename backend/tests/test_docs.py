@@ -586,3 +586,23 @@ def test_roadmap_023_ticked():
 def test_backlog_68_is_the_summary_reuse_item():
     (row,) = [r for r in _rows() if r.startswith("| 68 |")]
     assert " P3 " in row and "stored summary" in row and "slot alerts run late" in row
+
+
+def test_settlement_is_documented():
+    docs = ROOT / "docs"
+    deployment = (docs / "DEPLOYMENT.md").read_text(encoding="utf-8")
+    for needle in ("0016", "alert_card", "before the worker starts", "backfill-cards"):
+        assert needle in deployment, needle
+    development = (docs / "DEVELOPMENT.md").read_text(encoding="utf-8")
+    for needle in ("app.alerts settle", "backfill-cards", "--details", "Wilson", "naive"):
+        assert needle in development, needle
+    decisions = (docs / "DECISIONS.md").read_text(encoding="utf-8")
+    (row,) = [line for line in decisions.splitlines() if "spec 024" in line]
+    for needle in ("last word", "20 scored claims", "regular starter", "alert_card", "`0016`"):
+        assert needle in row, needle
+    roadmap = (docs / "ROADMAP.md").read_text(encoding="utf-8")
+    items = ["- [" + block for block in re.split(r"(?m)^- \[", roadmap)[1:]]
+    (done,) = [i for i in items if "024-leak-settlement-report/SPEC.md" in i]
+    assert done.startswith("- [x]")
+    (part_two,) = [i for i in items if i.startswith("- [ ] Settlement, part 2")]
+    assert "Langfuse" in part_two

@@ -14,7 +14,6 @@ SET_DIR = EVALS_DIR / "v1"
 DEFAULT_CASES_PATH = SET_DIR / "cases.jsonl"
 CLUBS_PATH = SET_DIR / "clubs.json"
 META_PATH = SET_DIR / "meta.json"
-CATEGORY_LABELS_PATH = SET_DIR / "category_labels.toml"
 DEFAULT_RESULTS_DIR = EVALS_DIR / "results"
 
 EVENT_TYPES = ("out", "doubt", "benched", "available", "confirmed_starter")

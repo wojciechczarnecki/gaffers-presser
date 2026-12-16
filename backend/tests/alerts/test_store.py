@@ -1,10 +1,13 @@
 from datetime import timedelta
 
+import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.alerts.models import Alert, AlertPost
+from app.alerts.models import Alert, AlertCard, AlertPost
 from app.alerts.schemas import AlertDeadline
 from app.alerts.store import (
+    IncludedCard,
     IncludedPost,
     alert_exists,
     done_slots,
@@ -185,3 +188,81 @@ def test_summary_rows_written_with_the_alert_and_none_for_a_skipped_one(db):
         (first, 2, "generated"),
     ]
     assert rows[0].created_at == NOW and rows[0].trace_id == "trace" and rows[0].cost_usd == 0.01
+
+
+def card(player=SAKA, event="out", grade="high", anchor=1):
+    return IncludedCard(SEASON, player, event, grade, anchor)
+
+
+def test_cards_are_written_with_the_alert(db):
+    seed(db)
+
+    alert_id = record_alert(
+        db,
+        key="k1",
+        deadline=REAL,
+        kind="digest",
+        slot_minutes=120,
+        trigger_x_id=None,
+        as_of=NOW,
+        status="sent",
+        delivery_log_id=None,
+        posts=[post(1)],
+        recorded_at=NOW,
+        cards=[card(), card(player=ISAK, event="doubt", grade="low", anchor=2)],
+    )
+
+    with Session(db) as session:
+        rows = session.exec(select(AlertCard).where(AlertCard.alert_id == alert_id)).all()
+    assert {(r.player_fpl_id, r.event_type, r.grade, r.anchor_x_id) for r in rows} == {
+        (SAKA, "out", "high", 1),
+        (ISAK, "doubt", "low", 2),
+    }
+
+
+def test_a_duplicate_key_adds_no_cards(db):
+    seed(db)
+    first = record(db, "k1")
+    assert first is not None
+    second = record_alert(
+        db,
+        key="k1",
+        deadline=REAL,
+        kind="digest",
+        slot_minutes=120,
+        trigger_x_id=None,
+        as_of=NOW,
+        status="sent",
+        delivery_log_id=None,
+        posts=[],
+        recorded_at=NOW,
+        cards=[card()],
+    )
+
+    assert second is None
+    with Session(db) as session:
+        assert session.exec(select(AlertCard)).all() == []
+
+
+def test_an_error_while_writing_cards_leaves_no_alert(db):
+    seed(db)
+
+    with pytest.raises(IntegrityError):
+        record_alert(
+            db,
+            key="k1",
+            deadline=REAL,
+            kind="digest",
+            slot_minutes=120,
+            trigger_x_id=None,
+            as_of=NOW,
+            status="sent",
+            delivery_log_id=None,
+            posts=[post(1)],
+            recorded_at=NOW,
+            cards=[card(anchor=999)],
+        )
+
+    with Session(db) as session:
+        assert session.exec(select(Alert)).all() == []
+        assert session.exec(select(AlertPost)).all() == []

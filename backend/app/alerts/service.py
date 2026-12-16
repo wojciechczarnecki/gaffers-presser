@@ -11,10 +11,11 @@ from sqlmodel import Session
 
 from app.alerts.config import AlertConfig
 from app.alerts.players import listed_players
-from app.alerts.render import render_alert
+from app.alerts.render import GROUP_ORDER, render_alert
 from app.alerts.schedule import resolve_slots
 from app.alerts.schemas import AlertDeadline, ListedPlayer, PlayerReport, SummaryAttempt
 from app.alerts.store import (
+    IncludedCard,
     IncludedPost,
     alert_exists,
     included_origins,
@@ -180,6 +181,34 @@ def included_rows(reports: list[PlayerReport]) -> list[IncludedPost]:
     return rows
 
 
+def card_rows(reports: list[PlayerReport]) -> list[IncludedCard]:
+    """The cards the alert shows: the conditions of `render.group_cards`."""
+    rows = []
+    for report in reports:
+        result = report.corroboration
+        if result.anchor is None or result.grade is None:
+            continue
+        if result.anchor.event_type not in GROUP_ORDER:
+            continue
+        player = report.listed.player
+        rows.append(
+            IncludedCard(
+                player.season,
+                player.fpl_id,
+                result.anchor.event_type,
+                result.grade.level,
+                result.anchor.post.x_id,
+            )
+        )
+    return rows
+
+
+def sent_card_rows(delivery_status: str, reports: list[PlayerReport]) -> list[IncludedCard]:
+    # `already_sent`: the e-mail carries the cards of an earlier draft whose recording failed;
+    # `backfill-cards` reads them from its text
+    return [] if delivery_status == "already_sent" else card_rows(reports)
+
+
 def build_slot_alert(
     engine: Engine,
     runtime: AlertsRuntime,
@@ -312,6 +341,7 @@ def run_slot(
         posts=draft.posts,
         recorded_at=clock.now(),
         summaries=summary_attempts(draft.reports),
+        cards=sent_card_rows(outcome.status, draft.reports),
     )
     logger.info(
         "alert %s %s: players=%d posts=%d",

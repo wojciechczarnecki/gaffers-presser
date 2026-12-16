@@ -101,6 +101,7 @@ def add_claim(
     quoted_x_id: int | None = None,
     embedded: bool = False,
     for_next_pl_match: bool | None = None,
+    raw: dict | None = None,
 ) -> int:
     created_at = created_at or NOW - timedelta(hours=1)
     add_tweet(
@@ -113,6 +114,7 @@ def add_claim(
         reposted_author_handle=reposted_author_handle,
         quoted_x_id=quoted_x_id,
         embedded=embedded,
+        raw=raw,
     )
     return add_extraction(
         engine,

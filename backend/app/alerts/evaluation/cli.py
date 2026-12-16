@@ -41,6 +41,7 @@ from app.alerts.evaluation.summary import (
     summarise,
     top_three,
 )
+from app.alerts.schedule import parse_gameweek_range
 from app.alerts.summary.config import summary_chat_model
 from app.alerts.summary.writer import SummaryWriter, build_summary_writer
 from app.core.clock import Clock, SystemClock
@@ -120,13 +121,9 @@ def get_deps(ctx: typer.Context) -> EvaluationCliDeps:
 
 def parse_gameweeks(value: str) -> list[int]:
     try:
-        first, _, last = value.partition("-")
-        start, end = int(first), int(last or first)
+        return parse_gameweek_range(value)
     except ValueError:
         raise fail("--gameweeks must look like 6-14") from None
-    if start < 1 or end < start:
-        raise fail("--gameweeks must look like 6-14")
-    return list(range(start, end + 1))
 
 
 def echo_composition(cases) -> None:

@@ -6,7 +6,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import Session
 
-from app.alerts.models import Alert, AlertPost, AlertSummary
+from app.alerts.models import Alert, AlertCard, AlertPost, AlertSummary
 from app.alerts.schemas import AlertDeadline, AlertKind, SummaryAttempt
 from app.tweets.reposts import origin_ids
 
@@ -19,6 +19,15 @@ class IncludedPost:
     player_fpl_id: int
     tweet_x_id: int
     freshness: str  # new | context
+
+
+@dataclass(frozen=True)
+class IncludedCard:
+    player_season: str
+    player_fpl_id: int
+    event_type: str
+    grade: str  # high | medium | low
+    anchor_x_id: int
 
 
 @dataclass(frozen=True)
@@ -48,6 +57,7 @@ def record_alert(
     posts: list[IncludedPost],
     recorded_at: datetime,
     summaries: Sequence[SummaryAttempt] = (),
+    cards: Sequence[IncludedCard] = (),
 ) -> int | None:
     stmt = (
         insert(Alert.__table__)
@@ -83,6 +93,22 @@ def record_alert(
                         "freshness": p.freshness,
                     }
                     for p in unique.values()
+                ],
+            )
+        unique_cards = {(c.player_season, c.player_fpl_id): c for c in cards}
+        if unique_cards:
+            conn.execute(
+                AlertCard.__table__.insert(),
+                [
+                    {
+                        "alert_id": alert_id,
+                        "player_season": c.player_season,
+                        "player_fpl_id": c.player_fpl_id,
+                        "event_type": c.event_type,
+                        "grade": c.grade,
+                        "anchor_x_id": c.anchor_x_id,
+                    }
+                    for c in unique_cards.values()
                 ],
             )
         if summaries:

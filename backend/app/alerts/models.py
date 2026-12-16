@@ -73,3 +73,19 @@ class AlertSummary(SQLModel, table=True):
     latency_seconds: float | None = None
     trace_id: str | None = None
     created_at: datetime = Field(sa_column=utc_column())
+
+
+class AlertCard(SQLModel, table=True):
+    __tablename__ = "alert_card"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["player_season", "player_fpl_id"], ["player.season", "player.fpl_id"]
+        ),
+    )
+
+    alert_id: int = Field(foreign_key="alert.id", primary_key=True)
+    player_season: str = Field(primary_key=True)
+    player_fpl_id: int = Field(primary_key=True)
+    event_type: str  # out | doubt | benched | available | confirmed_starter
+    grade: str  # high | medium | low
+    anchor_x_id: int = Field(sa_column=Column(BigInteger, ForeignKey("tweet.x_id"), nullable=False))

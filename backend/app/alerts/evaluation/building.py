@@ -1,19 +1,13 @@
 import random
 import re
-import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
-from functools import cache
-from pathlib import Path
 
 from sqlalchemy import Engine, text
 from sqlmodel import Session
 
-from app.alerts.evaluation.cases import (
-    CATEGORY_LABELS_PATH,
-    CasePost,
-    SummaryCase,
-)
+from app.alerts.cards import ParsedCard, ParsedSource, load_category_labels, parse_cards
+from app.alerts.evaluation.cases import CasePost, SummaryCase
 from app.core.local_time import WARSAW
 
 DEV_GAMEWEEKS = range(6, 10)
@@ -21,113 +15,6 @@ TEST_GAMEWEEKS = range(10, 15)
 DEV_TARGET = 15
 TEST_TARGET = 30
 POST_TIME = "%Y-%m-%d %H:%M"
-
-_PLAYER_WITH_CLUB = re.compile(r"^(?P<name>.+?) \((?P<club>[^()]+)\) — (?P<label>.+)$")
-_PLAYER = re.compile(r"^(?P<name>.+?) — (?P<label>.+)$")
-_SOURCE = re.compile(
-    r"@(?P<account>[^\s,]+),\s.*?\d\d:\d\d: "
-    r"(?P<url>https://x\.com/[^/\s]+/status/(?P<x_id>\d+))"
-)
-LAYOUT_PATH = CATEGORY_LABELS_PATH.with_name("layout.toml")
-
-
-@cache
-def load_layout(path: Path = LAYOUT_PATH) -> dict:
-    return tomllib.loads(Path(path).read_text(encoding="utf-8"))
-
-
-@dataclass(frozen=True)
-class ParsedSource:
-    account: str
-    x_id: int
-
-
-@dataclass(frozen=True)
-class ParsedCard:
-    name: str
-    club: str | None
-    label: str
-    sources: tuple[ParsedSource, ...]
-    contradicting: tuple[ParsedSource, ...]
-    reversal: bool
-    reversed_source: ParsedSource | None
-    flag: bool
-    flag_news: str | None
-
-
-def _player_line(line: str) -> tuple[str, str | None, str] | None:
-    match = _PLAYER_WITH_CLUB.match(line) or _PLAYER.match(line)
-    if match is None:
-        return None
-    return match["name"], match.groupdict().get("club"), match["label"]
-
-
-def parse_cards(body: str) -> list[ParsedCard]:
-    """The cards of a sent alert's plain-text part, in any template layout since 2026-10-07."""
-    lines = body.split("\n")
-    cards = []
-    index = 0
-    while index < len(lines) - 1:
-        head = _player_line(lines[index])
-        if head is None or not lines[index + 1].startswith(tuple(load_layout()["grade_lines"])):
-            index += 1
-            continue
-        end = index + 2
-        while end < len(lines) and lines[end].strip():
-            end += 1
-        cards.append(_parse_block(head, lines[index + 2 : end]))
-        index = end
-    return cards
-
-
-def _parse_block(head: tuple[str, str | None, str], lines: list[str]) -> ParsedCard:
-    layout = load_layout()
-    sources: list[ParsedSource] = []
-    contradicting: list[ParsedSource] = []
-    mode = "sources"
-    reversal = False
-    reversed_source = None
-    flag = False
-    flag_news = None
-    for line in lines:
-        if line.startswith(layout["earlier"]):
-            reversal = True
-            found = _SOURCE.search(line)
-            if found is not None:
-                reversed_source = ParsedSource(found["account"], int(found["x_id"]))
-            elif layout["flag"] in line:
-                flag = True
-                _, separator, news = line.partition(f"{layout['flag']} — ")
-                flag_news = (news.strip() or None) if separator else None
-            continue
-        stripped = line.strip()
-        if stripped in layout["sources"]:
-            mode = "sources"
-            continue
-        if stripped == layout["contradicting"]:
-            mode = "contradicting"
-            continue
-        found = _SOURCE.search(line)
-        if found is None or line.startswith("⚠️"):
-            continue
-        source = ParsedSource(found["account"], int(found["x_id"]))
-        (sources if mode == "sources" else contradicting).append(source)
-    name, club, label = head
-    return ParsedCard(
-        name=name,
-        club=club,
-        label=label,
-        sources=tuple(sources),
-        contradicting=tuple(contradicting),
-        reversal=reversal,
-        reversed_source=reversed_source,
-        flag=flag,
-        flag_news=flag_news,
-    )
-
-
-def load_category_labels(path: Path = CATEGORY_LABELS_PATH) -> dict[str, str]:
-    return tomllib.loads(Path(path).read_text(encoding="utf-8"))["labels"]
 
 
 @dataclass

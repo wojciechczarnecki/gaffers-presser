@@ -1,9 +1,24 @@
+# What the alert e-mail card parser (app/alerts/cards.py) reads in the plain-text part of a sent
+# alert, in every template layout since 2026-10-07. The strings are the template's Polish ones,
+# kept here so that no Polish literal is in code. Used by the card backfill (SPEC 024) and by the
+# evaluation set builder (SPEC 023).
+
+earlier = "⚠️ Wcześniej"
+flag = "flaga FPL"
+contradicting = "Zaprzecza:"
+sources = ["Źródło:", "Źródła:"]
+
+# The marker a card's grade line starts with, mapped to the grade level.
+[grade_lines]
+"●●●" = "high"
+"●●○" = "medium"
+"●○○" = "low"
+
 # Every label the alert e-mail has shown on a player's line, mapped to the anchor's event type
-# (from the history of backend/app/content/alert_email.toml; SPEC 023, evaluation set v1).
+# (from the history of alert_email.toml).
 # 2026-10-02 .. 2026-10-06 (first template): the event lines of the first layout.
 # 2026-10-07 .. 2026-10-30: [event] labels. 2026-10-31: adds "available". 2026-11-01: the five
 # uniform categories with a colour marker.
-
 [labels]
 "wypada ze składu" = "out"
 "wątpliwy" = "doubt"
