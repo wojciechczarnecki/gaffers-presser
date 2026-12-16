@@ -444,6 +444,7 @@ Performed 2026-12-15:
 _(appended by /pipeline:ship or a stage on escalation, one entry per line: `- YYYY-MM-DD — <stage> — `<kind>` — <question> — <decision>`, with the kind `decision`, `permission` or `tooling`; a final-review gate entry has the kind `gate` and ends with `accepted`: F1, F2; `rejected`: F3, `none` for an empty list)_
 
 - 2026-12-15 — final-review — `gate` — Which final review findings should be fixed? — `accepted`: F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14; `rejected`: none
+- 2026-12-16 — final-review — `tooling` — `backend-audit` is red on PR #58 for four `orjson` advisories with no fixed release (PYSEC-2026-4403 to 4406); how to handle it? — wait for the Dependabot PR that bumps the packages; no exception in the audit; after its merge this branch takes `origin/main` and CI is repeated
 
 ## Review log
 
