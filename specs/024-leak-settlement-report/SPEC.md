@@ -1,18 +1,19 @@
 ---
-status: implemented
+status: done
 stage_history:
   - "spec-draft — 2026-12-15"
   - "spec-ready — 2026-12-15"
   - "plan-draft — 2026-12-15"
   - "plan-approved — 2026-12-15"
   - "implemented — 2026-12-15"
+  - "done — 2026-12-16"
 metrics:
   started_at: 2026-12-15T21:53
   plan_steps: 12
   plan_changes: 8
-  escalations: 0
+  escalations: 1
   escalations_permission: 0
-  escalations_tooling: 0
+  escalations_tooling: 1
   plan_review_blockers: 0
   plan_review_majors: 1
   implement_steps: 12
@@ -24,6 +25,11 @@ metrics:
   final_review_nits: 5
   findings_accepted: 14
   findings_rejected: 0
+  cost_plan_cents: 238
+  cost_plan_review_cents: 143
+  cost_implement_cents: 464
+  cost_final_review_cents: 818
+  finished_at: 2026-12-16T10:20
 ---
 
 # SPEC 024 — Leak settlement report
