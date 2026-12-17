@@ -180,9 +180,16 @@ and each LLM step that produces data has an evaluation set with recorded results
 - [ ] Settlement, part 2: the accuracy shown in alerts above a minimum sample; each miss triaged
       as an extraction error, a wrong source, a corroboration error or a late change; settlement
       outcomes posted as Langfuse scores on the extraction traces (spec: TBD)
+      - **Return when GW18 is settled** (deadline 2026-12-29): the owner postponed it on
+        2026-12-17, because extraction prompt v8 covers whole gameweeks only from GW14 and the
+        older ones understate the accuracy (all cards: GW6-9 82%, GW10-15 87%, GW14-15 25 of 26).
+        Start with `settle --gameweeks 14-18`; if the extraction prompt changes before that,
+        count five gameweeks from the first full one of the new version.
 - [ ] Statistics in the evaluation tooling: bootstrap confidence intervals, paired tests
       between runs on the same cases and the mean over repeated runs, then the threshold
       decisions that rest on gaps inside the noise (BACKLOG #60, #63) (spec: TBD)
+      - **Return when GW18 is settled**, proposed together with settlement, part 2, or earlier
+        before the next change of a model or a prompt.
 - [ ] Prompt fixes driven by the settled misses: their cases added to the extraction and
       corroboration sets, the next extraction and match-check prompts and the corroboration
       judge's labels (BACKLOG #58, #59, #64) (spec: TBD)
