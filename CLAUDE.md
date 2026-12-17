@@ -56,6 +56,12 @@ or dependencies): mini plan in the conversation → implementation → full veri
 
 ### Working with the owner
 
+- **Talk to the owner in Polish**, also when a session starts with a bare slash command. Files in
+  the repository, commits and PRs stay in English.
+- **Everything to remember goes into the repository**, never into Claude's own memory: the owner
+  switches between Claude accounts.
+- **Propose postponed work yourself.** At the start of a session, check the "Return when" notes
+  in `docs/ROADMAP.md`; when a condition is met, propose the item in one or two sentences.
 - **Explain before asking.** When a design question touches an ML, RAG or evaluation topic that
   is new to the owner, first explain it from the basics with the trade-offs, in plain
   conversation; ask for the decision once the owner understands the choice.
